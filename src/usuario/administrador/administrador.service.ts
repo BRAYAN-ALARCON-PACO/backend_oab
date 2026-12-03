@@ -1,0 +1,106 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { AccionLog } from '../../common/enums/accion-log.enum';
+import { LogActividadService } from '../../log-actividad/log-actividad.service';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { esViolacionUnica } from '../../common/utils/db-error';
+import { UsuarioService } from '../usuario.service';
+import { perfilAdministrador } from '../usuario-publico';
+import {
+  ActualizarAdministradorDto,
+  CrearAdministradorDto,
+} from './dto/administrador.dto';
+import { Administrador } from './entities/administrador.entity';
+
+@Injectable()
+export class AdministradorService {
+  constructor(
+    @InjectRepository(Administrador)
+    private readonly administradorRepo: Repository<Administrador>,
+    private readonly usuarioService: UsuarioService,
+    private readonly dataSource: DataSource,
+    private readonly logActividad: LogActividadService,
+  ) {}
+
+  async crear(dto: CrearAdministradorDto) {
+    try {
+      const idUsuario = await this.dataSource.transaction(async (manager) => {
+        const usuario = await this.usuarioService.crearUsuario(
+          manager,
+          dto,
+          NombreRol.ADMINISTRADOR,
+        );
+        await manager.save(
+          manager.create(Administrador, {
+            idUsuarioAdministrador: usuario.idUsuario,
+            usuario,
+            cargo: dto.cargo.trim(),
+            descripcion: dto.descripcion?.trim() || null,
+          }),
+        );
+        return usuario.idUsuario;
+      });
+      this.logActividad.registrar({
+        idUsuario,
+        accion: AccionLog.REGISTRO,
+        detalle: `Registro de administrador ${dto.username.trim().toLowerCase()}`,
+      });
+      return this.obtener(idUsuario);
+    } catch (error) {
+      if (esViolacionUnica(error)) {
+        throw new ConflictException('El username o el CI ya están registrados');
+      }
+      throw error;
+    }
+  }
+
+  async listar() {
+    const admins = await this.administradorRepo.find({
+      relations: { usuario: { rol: true } },
+      order: { idUsuarioAdministrador: 'ASC' },
+    });
+    return admins.map((admin) => perfilAdministrador(admin));
+  }
+
+  async obtener(id: number) {
+    const admin = await this.buscar(id);
+    return perfilAdministrador(admin);
+  }
+
+  async actualizar(id: number, dto: ActualizarAdministradorDto) {
+    await this.dataSource.transaction(async (manager) => {
+      const admin = await manager.findOne(Administrador, {
+        where: { idUsuarioAdministrador: id },
+        relations: { usuario: { rol: true } },
+      });
+      if (!admin) {
+        throw new NotFoundException('Administrador no encontrado');
+      }
+      await this.usuarioService.aplicarCambios(manager, admin.usuario, dto);
+      if (dto.cargo !== undefined) {
+        admin.cargo = dto.cargo.trim();
+      }
+      if (dto.descripcion !== undefined) {
+        admin.descripcion = dto.descripcion?.trim() || null;
+      }
+      await manager.save(admin);
+    });
+    return this.obtener(id);
+  }
+
+  private async buscar(id: number): Promise<Administrador> {
+    const admin = await this.administradorRepo.findOne({
+      where: { idUsuarioAdministrador: id },
+      relations: { usuario: { rol: true } },
+    });
+    if (!admin) {
+      throw new NotFoundException('Administrador no encontrado');
+    }
+    return admin;
+  }
+}

@@ -1,0 +1,29 @@
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryColumn,
+} from 'typeorm';
+import { Grado } from '../../grado/entities/grado.entity';
+
+@Entity('paralelo')
+export class Paralelo {
+  @PrimaryColumn({ name: 'id_grado', type: 'int' })
+  idGrado: number;
+
+  @PrimaryColumn({ name: 'id_paralelo', type: 'int' })
+  idParalelo: number;
+
+  @Column({ name: 'nombre', length: 50 })
+  nombre: string;
+
+  @Column({ name: 'descripcion', type: 'text', nullable: true })
+  descripcion: string | null;
+
+  @ManyToOne(() => Grado, (grado) => grado.paralelos, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'id_grado' })
+  grado: Grado;
+}
