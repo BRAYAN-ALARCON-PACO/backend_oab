@@ -20,6 +20,7 @@ import { SupervisaModule } from './usuario/supervisa/supervisa.module';
 import { TutorModule } from './usuario/tutor/tutor.module';
 import { UsuarioModule } from './usuario/usuario.module';
 import { EstructuraModule } from './estructura/estructura.module';
+import { AsignacionModule } from './asignacion/asignacion.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { EstructuraModule } from './estructura/estructura.module';
     AuthModule,
     DatabaseSeedModule,
     EstructuraModule,
+    AsignacionModule,
   ],
   controllers: [AppController],
   providers: [

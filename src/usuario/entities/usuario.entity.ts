@@ -4,9 +4,11 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { LogActividad } from '../../log-actividad/entities/log-actividad.entity';
 import { Rol } from '../../rol/entities/rol.entity';
 import { Administrador } from '../administrador/entities/administrador.entity';
 import { Docente } from '../docente/entities/docente.entity';
@@ -55,4 +57,7 @@ export class Usuario {
 
   @OneToOne(() => Tutor, (tutor) => tutor.usuario)
   tutor?: Tutor | null;
+
+  @OneToMany(() => LogActividad, (log) => log.usuario)
+  logsActividad: LogActividad[];
 }

@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
 
 @Entity('materia')
 export class Materia {
@@ -13,4 +14,7 @@ export class Materia {
 
   @Column({ name: 'carga_horaria', type: 'smallint' })
   cargaHoraria: number;
+
+  @OneToMany(() => Dicta, (dicta) => dicta.materia)
+  dictas: Dicta[];
 }

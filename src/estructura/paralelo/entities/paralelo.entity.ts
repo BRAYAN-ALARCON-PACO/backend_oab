@@ -3,8 +3,11 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryColumn,
 } from 'typeorm';
+import { Asesora } from '../../../asignacion/asesora/entities/asesora.entity';
+import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
 import { Grado } from '../../grado/entities/grado.entity';
 
 @Entity('paralelo')
@@ -26,4 +29,10 @@ export class Paralelo {
   })
   @JoinColumn({ name: 'id_grado' })
   grado: Grado;
+
+  @OneToMany(() => Dicta, (dicta) => dicta.paralelo)
+  dictas: Dicta[];
+
+  @OneToMany(() => Asesora, (asesora) => asesora.paralelo)
+  asesoras: Asesora[];
 }

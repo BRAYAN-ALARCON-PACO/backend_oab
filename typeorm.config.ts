@@ -13,6 +13,9 @@ import { Grado } from './src/estructura/grado/entities/grado.entity';
 import { Paralelo } from './src/estructura/paralelo/entities/paralelo.entity';
 import { Materia } from './src/estructura/materia/entities/materia.entity';
 import { Trimestre } from './src/estructura/trimestre/entities/trimestre.entity';
+import { Dia } from './src/asignacion/dia/entities/dia.entity';
+import { Dicta } from './src/asignacion/dicta/entities/dicta.entity';
+import { Asesora } from './src/asignacion/asesora/entities/asesora.entity';
 
 const ssl =
   process.env.DB_SSL === 'true' || process.env.DB_SSL === '1'
@@ -40,6 +43,9 @@ export default new DataSource({
     Paralelo,
     Materia,
     Trimestre,
+    Dia,
+    Dicta,
+    Asesora,
   ],
   migrations: ['src/database/migrations/*{.ts,.js}'],
   ssl,
