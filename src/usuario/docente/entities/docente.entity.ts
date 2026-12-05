@@ -8,6 +8,9 @@ import {
 } from 'typeorm';
 import { Asesora } from '../../../asignacion/asesora/entities/asesora.entity';
 import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
+import { Actividad } from '../../../calificacion/actividad/entities/actividad.entity';
+import { Citacion } from '../../../comunicacion/citacion/entities/citacion.entity';
+import { Observacion } from '../../../comunicacion/observacion/entities/observacion.entity';
 import { Usuario } from '../../entities/usuario.entity';
 
 @Entity('docente')
@@ -32,4 +35,13 @@ export class Docente {
 
   @OneToMany(() => Asesora, (asesora) => asesora.docente)
   asesoras: Asesora[];
+
+  @OneToMany(() => Actividad, (actividad) => actividad.docente)
+  actividades: Actividad[];
+
+  @OneToMany(() => Observacion, (observacion) => observacion.docente)
+  observaciones: Observacion[];
+
+  @OneToMany(() => Citacion, (citacion) => citacion.docente)
+  citaciones: Citacion[];
 }

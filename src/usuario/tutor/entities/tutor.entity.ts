@@ -7,6 +7,7 @@ import {
   PrimaryColumn,
 } from 'typeorm';
 import { Usuario } from '../../entities/usuario.entity';
+import { Permiso } from '../../../comunicacion/permiso/entities/permiso.entity';
 import { Supervisa } from '../../supervisa/entities/supervisa.entity';
 
 @Entity('tutor')
@@ -34,4 +35,7 @@ export class Tutor {
 
   @OneToMany(() => Supervisa, (supervisa) => supervisa.tutor)
   supervisas: Supervisa[];
+
+  @OneToMany(() => Permiso, (permiso) => permiso.tutor)
+  permisos: Permiso[];
 }

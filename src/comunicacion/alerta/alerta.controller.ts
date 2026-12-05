@@ -1,0 +1,88 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { FechaPipe } from '../../common/pipes/fecha.pipe';
+import { IdPipe } from '../../common/pipes/id.pipe';
+import { ActualizarAlertaDto, CrearAlertaDto } from './dto/alerta.dto';
+import { AlertaService } from './alerta.service';
+
+@Controller('alerta')
+export class AlertaController {
+  constructor(private readonly alertaService: AlertaService) {}
+
+  @Post()
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  crear(@Body() dto: CrearAlertaDto) {
+    return this.alertaService.crear(dto);
+  }
+
+  @Get()
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  listar(
+    @Query('fecha', new FechaPipe()) fecha?: string,
+    @Query('nivel', new ParseIntPipe({ optional: true })) nivel?: number,
+  ) {
+    if (fecha) {
+      return this.alertaService.listarPorFecha(fecha);
+    }
+    if (nivel !== undefined) {
+      return this.alertaService.listarPorNivel(nivel);
+    }
+    return this.alertaService.listar();
+  }
+
+  @Get('inscripcion/:idInscripcion')
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
+  listarPorInscripcion(@Param('idInscripcion', IdPipe) idInscripcion: number) {
+    return this.alertaService.listarPorInscripcion(idInscripcion);
+  }
+
+  @Get('estudiante/:idUsuarioEstudiante')
+  @Roles(
+    NombreRol.ADMINISTRADOR,
+    NombreRol.DOCENTE,
+    NombreRol.TUTOR,
+    NombreRol.ESTUDIANTE,
+  )
+  listarPorEstudiante(
+    @Param('idUsuarioEstudiante', IdPipe) idUsuarioEstudiante: number,
+  ) {
+    return this.alertaService.listarPorEstudiante(idUsuarioEstudiante);
+  }
+
+  @Get(':id')
+  @Roles(
+    NombreRol.ADMINISTRADOR,
+    NombreRol.DOCENTE,
+    NombreRol.TUTOR,
+    NombreRol.ESTUDIANTE,
+  )
+  obtener(@Param('id', IdPipe) id: number) {
+    return this.alertaService.obtener(id);
+  }
+
+  @Patch(':id')
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  actualizar(
+    @Param('id', IdPipe) id: number,
+    @Body() dto: ActualizarAlertaDto,
+  ) {
+    return this.alertaService.actualizar(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  eliminar(@Param('id', IdPipe) id: number) {
+    return this.alertaService.eliminar(id);
+  }
+}

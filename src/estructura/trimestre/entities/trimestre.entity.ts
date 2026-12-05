@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Actividad } from '../../../calificacion/actividad/entities/actividad.entity';
 
 @Entity('trimestre')
 export class Trimestre {
@@ -19,4 +20,7 @@ export class Trimestre {
 
   @Column({ name: 'numero', type: 'smallint' })
   numero: number;
+
+  @OneToMany(() => Actividad, (actividad) => actividad.trimestre)
+  actividades: Actividad[];
 }

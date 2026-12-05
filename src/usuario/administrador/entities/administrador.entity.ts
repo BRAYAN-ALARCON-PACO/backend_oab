@@ -1,4 +1,12 @@
-import { Column, Entity, JoinColumn, OneToOne, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  OneToMany,
+  OneToOne,
+  PrimaryColumn,
+} from 'typeorm';
+import { Permiso } from '../../../comunicacion/permiso/entities/permiso.entity';
 import { Usuario } from '../../entities/usuario.entity';
 
 @Entity('administrador')
@@ -17,4 +25,7 @@ export class Administrador {
 
   @Column({ name: 'descripcion', type: 'text', nullable: true })
   descripcion: string | null;
+
+  @OneToMany(() => Permiso, (permiso) => permiso.administrador)
+  permisos: Permiso[];
 }

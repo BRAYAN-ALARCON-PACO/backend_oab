@@ -16,6 +16,15 @@ import { Trimestre } from './src/estructura/trimestre/entities/trimestre.entity'
 import { Dia } from './src/asignacion/dia/entities/dia.entity';
 import { Dicta } from './src/asignacion/dicta/entities/dicta.entity';
 import { Asesora } from './src/asignacion/asesora/entities/asesora.entity';
+import { Inscripcion } from './src/inscripcion/entities/inscripcion.entity';
+import { Categoria } from './src/calificacion/categoria/entities/categoria.entity';
+import { Actividad } from './src/calificacion/actividad/entities/actividad.entity';
+import { Evaluacion } from './src/calificacion/evaluacion/entities/evaluacion.entity';
+import { Alerta } from './src/comunicacion/alerta/entities/alerta.entity';
+import { Citacion } from './src/comunicacion/citacion/entities/citacion.entity';
+import { Asistencia } from './src/comunicacion/asistencia/entities/asistencia.entity';
+import { Observacion } from './src/comunicacion/observacion/entities/observacion.entity';
+import { Permiso } from './src/comunicacion/permiso/entities/permiso.entity';
 
 const ssl =
   process.env.DB_SSL === 'true' || process.env.DB_SSL === '1'
@@ -46,6 +55,15 @@ export default new DataSource({
     Dia,
     Dicta,
     Asesora,
+    Inscripcion,
+    Categoria,
+    Actividad,
+    Evaluacion,
+    Permiso,
+    Asistencia,
+    Observacion,
+    Alerta,
+    Citacion,
   ],
   migrations: ['src/database/migrations/*{.ts,.js}'],
   ssl,

@@ -1,5 +1,7 @@
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
+import { Actividad } from '../../../calificacion/actividad/entities/actividad.entity';
+import { Observacion } from '../../../comunicacion/observacion/entities/observacion.entity';
 
 @Entity('materia')
 export class Materia {
@@ -17,4 +19,10 @@ export class Materia {
 
   @OneToMany(() => Dicta, (dicta) => dicta.materia)
   dictas: Dicta[];
+
+  @OneToMany(() => Actividad, (actividad) => actividad.materia)
+  actividades: Actividad[];
+
+  @OneToMany(() => Observacion, (observacion) => observacion.materia)
+  observaciones: Observacion[];
 }

@@ -8,6 +8,8 @@ import {
 } from 'typeorm';
 import { Asesora } from '../../../asignacion/asesora/entities/asesora.entity';
 import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
+import { Actividad } from '../../../calificacion/actividad/entities/actividad.entity';
+import { Inscripcion } from '../../../inscripcion/entities/inscripcion.entity';
 import { Grado } from '../../grado/entities/grado.entity';
 
 @Entity('paralelo')
@@ -35,4 +37,10 @@ export class Paralelo {
 
   @OneToMany(() => Asesora, (asesora) => asesora.paralelo)
   asesoras: Asesora[];
+
+  @OneToMany(() => Inscripcion, (inscripcion) => inscripcion.paralelo)
+  inscripciones: Inscripcion[];
+
+  @OneToMany(() => Actividad, (actividad) => actividad.paralelo)
+  actividades: Actividad[];
 }
