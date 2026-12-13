@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { join } from 'path';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -20,6 +22,13 @@ import { SupervisaModule } from './usuario/supervisa/supervisa.module';
 import { TutorModule } from './usuario/tutor/tutor.module';
 import { UsuarioModule } from './usuario/usuario.module';
 import { EstructuraModule } from './estructura/estructura.module';
+import { AsignacionModule } from './asignacion/asignacion.module';
+import { InscripcionModule } from './inscripcion/inscripcion.module';
+import { CalificacionModule } from './calificacion/calificacion.module';
+import { ComunicacionModule } from './comunicacion/comunicacion.module';
+import { ImagenModule } from './imagen/imagen.module';
+import { AvisoModule } from './aviso/aviso.module';
+import { OrientacionModule } from './orientacion/orientacion.module';
 
 @Module({
   imports: [
@@ -56,6 +65,21 @@ import { EstructuraModule } from './estructura/estructura.module';
     AuthModule,
     DatabaseSeedModule,
     EstructuraModule,
+    AsignacionModule,
+    InscripcionModule,
+    CalificacionModule,
+    ComunicacionModule,
+    ImagenModule,
+    ServeStaticModule.forRoot({
+      rootPath: join(process.cwd(), 'public', 'imagenes'),
+      serveRoot: '/imagenes',
+      serveStaticOptions: {
+        index: false,
+        fallthrough: true,
+      },
+    }),
+    AvisoModule,
+    OrientacionModule,
   ],
   controllers: [AppController],
   providers: [

@@ -3,9 +3,12 @@ import {
   CreateDateColumn,
   Entity,
   Index,
+  JoinColumn,
+  ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { AccionLog } from '../../common/enums/accion-log.enum';
+import { Usuario } from '../../usuario/entities/usuario.entity';
 
 @Entity('log_actividad')
 @Index('idx_log_actividad_usuario', ['idUsuario'])
@@ -24,4 +27,11 @@ export class LogActividad {
 
   @Column({ name: 'id_usuario', type: 'int' })
   idUsuario: number;
+
+  @ManyToOne(() => Usuario, (usuario) => usuario.logsActividad, {
+    nullable: false,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'id_usuario' })
+  usuario: Usuario;
 }

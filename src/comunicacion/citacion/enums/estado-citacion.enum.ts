@@ -1,0 +1,6 @@
+export enum EstadoCitacion {
+  PROGRAMADA = 'PROGRAMADA',
+  ASISTIO = 'ASISTIO',
+  NO_ASISTIO = 'NO_ASISTIO',
+  CANCELADO = 'CANCELADO',
+}

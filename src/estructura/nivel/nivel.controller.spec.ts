@@ -8,7 +8,7 @@ describe('NivelController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [NivelController],
-      providers: [NivelService],
+      providers: [{ provide: NivelService, useValue: {} }],
     }).compile();
 
     controller = module.get<NivelController>(NivelController);

@@ -1,0 +1,189 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
+import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
+import {
+  ActualizarInformeVocacionalDto,
+  CrearInformeVocacionalDto,
+} from './dto/informe-vocacional.dto';
+import {
+  informeVocacionalPublico,
+  RELACIONES_INFORME_VOCACIONAL,
+} from './dto/informe-vocacional-publico';
+import { InformeVocacional } from './entities/informe_vocacional.entity';
+import { EstadoInformeVocacional } from './enums/estado-informe-vocacional.enum';
+
+@Injectable()
+export class InformeVocacionalService {
+  constructor(
+    @InjectRepository(InformeVocacional)
+    private readonly informeRepo: Repository<InformeVocacional>,
+    @InjectRepository(Estudiante)
+    private readonly estudianteRepo: Repository<Estudiante>,
+    @InjectRepository(Administrador)
+    private readonly administradorRepo: Repository<Administrador>,
+  ) {}
+
+  async crear(dto: CrearInformeVocacionalDto, usuario: UsuarioAutenticado) {
+    await this.assertEstudiante(dto.idUsuarioEstudiante);
+
+    const guardado = await this.informeRepo.save(
+      this.informeRepo.create({
+        fecha: dto.fecha,
+        estado: EstadoInformeVocacional.EN_REVISION,
+        resultados: dto.resultados,
+        contenido: dto.contenido,
+        urlPdf: dto.urlPdf ?? null,
+        idUsuarioEstudiante: dto.idUsuarioEstudiante,
+        idUsuarioAdministrador: null,
+      }),
+    );
+    return this.obtener(guardado.idInforme, usuario);
+  }
+
+  async listar(usuario: UsuarioAutenticado) {
+    if (usuario.rol === NombreRol.ADMINISTRADOR) {
+      return this.listarFiltrado({});
+    }
+    if (usuario.rol === NombreRol.ESTUDIANTE) {
+      return this.listarFiltrado({ idUsuarioEstudiante: usuario.idUsuario });
+    }
+    throw new ForbiddenException(
+      'Use la ruta por estudiante para consultar informes vocacionales',
+    );
+  }
+
+  async listarPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario: UsuarioAutenticado,
+  ) {
+    await this.assertEstudiante(idUsuarioEstudiante);
+    this.assertPuedeConsultarEstudiante(idUsuarioEstudiante, usuario);
+    return this.listarFiltrado({ idUsuarioEstudiante });
+  }
+
+  async obtener(idInforme: number, usuario: UsuarioAutenticado) {
+    const informe = await this.buscar(idInforme);
+    this.assertPuedeConsultarEstudiante(informe.idUsuarioEstudiante, usuario);
+    return informeVocacionalPublico(informe);
+  }
+
+  async actualizar(
+    idInforme: number,
+    dto: ActualizarInformeVocacionalDto,
+    usuario: UsuarioAutenticado,
+  ) {
+    const informe = await this.informeRepo.findOne({
+      where: { idInforme },
+    });
+    if (!informe) {
+      throw new NotFoundException('Informe vocacional no encontrado');
+    }
+
+    if (dto.fecha !== undefined) {
+      informe.fecha = dto.fecha;
+    }
+    if (dto.resultados !== undefined) {
+      informe.resultados = dto.resultados;
+    }
+    if (dto.contenido !== undefined) {
+      informe.contenido = dto.contenido;
+    }
+    if (dto.urlPdf !== undefined) {
+      informe.urlPdf = dto.urlPdf;
+    }
+    if (dto.estado !== undefined) {
+      await this.aplicarEstado(informe, dto.estado, usuario);
+    }
+
+    await this.informeRepo.save(informe);
+    return this.obtener(idInforme, usuario);
+  }
+
+  async eliminar(idInforme: number) {
+    const informe = await this.buscar(idInforme);
+    await this.informeRepo.remove(informe);
+    return { message: 'Informe vocacional eliminado' };
+  }
+
+  private async listarFiltrado(where: FindOptionsWhere<InformeVocacional>) {
+    const registros = await this.informeRepo.find({
+      where,
+      relations: RELACIONES_INFORME_VOCACIONAL,
+      order: { fecha: 'DESC', idInforme: 'DESC' },
+    });
+    return registros.map((item) => informeVocacionalPublico(item));
+  }
+
+  private async buscar(idInforme: number): Promise<InformeVocacional> {
+    const registro = await this.informeRepo.findOne({
+      where: { idInforme },
+      relations: RELACIONES_INFORME_VOCACIONAL,
+    });
+    if (!registro) {
+      throw new NotFoundException('Informe vocacional no encontrado');
+    }
+    return registro;
+  }
+
+  private async aplicarEstado(
+    informe: InformeVocacional,
+    estado: EstadoInformeVocacional,
+    usuario: UsuarioAutenticado,
+  ): Promise<void> {
+    if (usuario.rol !== NombreRol.ADMINISTRADOR) {
+      throw new ForbiddenException(
+        'Solo un administrador puede cambiar el estado del informe',
+      );
+    }
+    await this.assertAdministrador(usuario.idUsuario);
+    informe.estado = estado;
+    if (
+      estado === EstadoInformeVocacional.APROBADO ||
+      estado === EstadoInformeVocacional.RECHAZADO
+    ) {
+      informe.idUsuarioAdministrador = usuario.idUsuario;
+    } else if (estado === EstadoInformeVocacional.EN_REVISION) {
+      informe.idUsuarioAdministrador = null;
+    }
+  }
+
+  private assertPuedeConsultarEstudiante(
+    idUsuarioEstudiante: number,
+    usuario: UsuarioAutenticado,
+  ): void {
+    if (
+      usuario.rol === NombreRol.ESTUDIANTE &&
+      usuario.idUsuario !== idUsuarioEstudiante
+    ) {
+      throw new ForbiddenException(
+        'No tiene permiso para consultar informes de otro estudiante',
+      );
+    }
+  }
+
+  private async assertEstudiante(idUsuarioEstudiante: number): Promise<void> {
+    const existe = await this.estudianteRepo.exist({
+      where: { idUsuarioEstudiante },
+    });
+    if (!existe) {
+      throw new NotFoundException('Estudiante no encontrado');
+    }
+  }
+
+  private async assertAdministrador(idUsuario: number): Promise<void> {
+    const administrador = await this.administradorRepo.findOne({
+      where: { idUsuarioAdministrador: idUsuario },
+    });
+    if (!administrador) {
+      throw new NotFoundException('Administrador no encontrado');
+    }
+  }
+}
