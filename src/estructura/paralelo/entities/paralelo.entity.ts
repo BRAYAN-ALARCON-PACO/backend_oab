@@ -9,6 +9,7 @@ import {
 import { Asesora } from '../../../asignacion/asesora/entities/asesora.entity';
 import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
 import { Actividad } from '../../../calificacion/actividad/entities/actividad.entity';
+import { Comunicado } from '../../../aviso/comunicado/entities/comunicado.entity';
 import { Inscripcion } from '../../../inscripcion/entities/inscripcion.entity';
 import { Grado } from '../../grado/entities/grado.entity';
 
@@ -43,4 +44,7 @@ export class Paralelo {
 
   @OneToMany(() => Actividad, (actividad) => actividad.paralelo)
   actividades: Actividad[];
+
+  @OneToMany(() => Comunicado, (comunicado) => comunicado.paralelo)
+  comunicados: Comunicado[];
 }

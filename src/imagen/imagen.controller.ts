@@ -28,4 +28,18 @@ export class ImagenController {
   ) {
     return this.imagenService.respuestaSubidaEvidencia(archivo);
   }
+
+  @Post('anuncio')
+  @Roles(NombreRol.ADMINISTRADOR)
+  @UseInterceptors(FileInterceptor('archivo', evidenciaMulterOptions))
+  subirAnuncio(
+    @UploadedFile(
+      new ParseFilePipe({
+        fileIsRequired: true,
+      }),
+    )
+    archivo: Express.Multer.File,
+  ) {
+    return this.imagenService.respuestaSubidaAnuncio(archivo);
+  }
 }

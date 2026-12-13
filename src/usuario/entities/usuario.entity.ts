@@ -8,6 +8,7 @@ import {
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { Notificacion } from '../../aviso/notificacion/entities/notificacion.entity';
 import { LogActividad } from '../../log-actividad/entities/log-actividad.entity';
 import { Rol } from '../../rol/entities/rol.entity';
 import { Administrador } from '../administrador/entities/administrador.entity';
@@ -60,4 +61,7 @@ export class Usuario {
 
   @OneToMany(() => LogActividad, (log) => log.usuario)
   logsActividad: LogActividad[];
+
+  @OneToMany(() => Notificacion, (notificacion) => notificacion.usuario)
+  notificaciones: Notificacion[];
 }

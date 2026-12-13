@@ -14,13 +14,28 @@ export class ImagenService implements OnModuleInit {
     });
   }
 
-  respuestaSubidaEvidencia(file: Express.Multer.File) {
-    const urlEvidencia = `${IMAGENES_URL_PREFIX}/${file.filename}`;
+  respuestaSubida(file: Express.Multer.File) {
     return {
-      urlEvidencia,
       nombreArchivo: file.filename,
       mimeType: file.mimetype,
       tamanoBytes: file.size,
+      ruta: `${IMAGENES_URL_PREFIX}/${file.filename}`,
+    };
+  }
+
+  respuestaSubidaEvidencia(file: Express.Multer.File) {
+    const { ruta, ...meta } = this.respuestaSubida(file);
+    return {
+      urlEvidencia: ruta,
+      ...meta,
+    };
+  }
+
+  respuestaSubidaAnuncio(file: Express.Multer.File) {
+    const { ruta, ...meta } = this.respuestaSubida(file);
+    return {
+      urlImagen: ruta,
+      ...meta,
     };
   }
 }

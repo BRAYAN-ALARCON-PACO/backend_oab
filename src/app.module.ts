@@ -27,6 +27,8 @@ import { InscripcionModule } from './inscripcion/inscripcion.module';
 import { CalificacionModule } from './calificacion/calificacion.module';
 import { ComunicacionModule } from './comunicacion/comunicacion.module';
 import { ImagenModule } from './imagen/imagen.module';
+import { AvisoModule } from './aviso/aviso.module';
+import { OrientacionModule } from './orientacion/orientacion.module';
 
 @Module({
   imports: [
@@ -76,6 +78,8 @@ import { ImagenModule } from './imagen/imagen.module';
         fallthrough: true,
       },
     }),
+    AvisoModule,
+    OrientacionModule,
   ],
   controllers: [AppController],
   providers: [

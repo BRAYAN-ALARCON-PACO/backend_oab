@@ -1,0 +1,208 @@
+PLAN DE IMPLEMENTACIÓN DE SEEDERS
+
+
+1. ROL Y OBJETIVO
+
+Actúa como desarrollador backend senior en NestJS, TypeORM y PostgreSQL. Implementa seeders para un sistema de seguimiento académico y orientación vocacional de una unidad educativa de Bolivia.
+
+El objetivo es tener POCOS DATOS, PERO COHERENTES, que permitan probar todas las funcionalidades. La ejecución no debe fallar por llaves foráneas, llaves compuestas, restricciones únicas, enums ni campos obligatorios.
+
+
+2. REGLAS OBLIGATORIAS
+
+1. Antes de escribir código, lee las entidades, migraciones, enums, el DataSource, el módulo auth y los servicios con reglas de negocio. El código existente manda sobre este documento.
+2. No modifiques entidades ni migraciones y no actives synchronize. Si algo no coincide o falta información, detente y pregunta.
+3. No inventes nombres de columnas, valores de enum ni umbrales.
+4. Nunca escribas IDs autogenerados a mano. Obtén cada ID del registro insertado o búscalo por su clave natural (username, nombre, código).
+5. Inserta con repositorios o QueryBuilder, nunca a través de los servicios, para no disparar WhatsApp, notificaciones, alertas ni citaciones automáticas. Revisa que no existan subscribers o listeners que lo hagan.
+6. Todo el proceso corre en una sola transacción. Si un seeder falla, se revierte todo y se muestra el archivo y el registro que falló.
+7. Los seeders son idempotentes: ejecutarlos dos veces no duplica datos ni lanza errores.
+8. No uses Math.random() ni dependas de la fecha actual. Los datos deben ser iguales en cada ejecución.
+9. Todos los datos personales son ficticios (nombres, CI, RUDE, teléfonos, direcciones).
+
+
+3. MODELO RELACIONAL
+
+ROL (id_rol, nombre, activo, descripcion, fecha_creacion)
+USUARIO (id_usuario, nombre, paterno, materno, username, password, ci, cambio_pswd, id_rol)
+ADMINISTRADOR (id_usuario_administrador, cargo, descripcion)
+DOCENTE (id_usuario_docente, titulo, especialidad)
+ESTUDIANTE (id_usuario_estudiante, fec_naci, direccion, rude)
+TUTOR (id_usuario_tutor, telefono, direccion, contacto_adicional)
+NIVEL (id_nivel, nombre, turno, autoridad, id_usuario_administrador)
+GRADO (id_grado, nombre, descripcion, numero, id_nivel)
+PARALELO (id_grado, id_paralelo, nombre, descripcion)
+MATERIA (id_materia, nombre, descripcion, carga_horaria)
+DIA (id_dia, nombre)
+TRIMESTRE (id_trimestre, fecha_ini, estado, fecha_fin, observacion, numero)
+CATEGORIA (id_categoria, nombre, puntaje_max, descripcion, fecha)
+DICTA (id_grado, id_paralelo, id_usuario_docente, id_materia, id_dia, fecha, hora_ini, hora_fin)
+ASESORA (id_usuario_docente, id_grado, id_paralelo, fecha)
+INSCRIPCION (id_inscripcion, fecha, estado, id_usuario_estudiante, id_grado, id_paralelo)
+SUPERVISA (id_usuario_estudiante, id_usuario_tutor, parentesco, es_principal)
+ASISTENCIA (id_asistencia, fecha, estado, id_usuario_estudiante, id_permiso)
+PERMISO (id_permiso, motivo, url_evidencia, fecha_inicio, fecha_fin, estado, id_usuario_tutor, id_usuario_administrador)
+OBSERVACION (id_observacion, descripcion, motivo, tipo, fecha, id_usuario_estudiante, id_usuario_docente, id_materia)
+ACTIVIDAD (id_actividad, descripcion, prioridad, puntaje_max, peso_porcentaje, fecha, id_materia, id_usuario_docente, id_trimestre, id_categoria, id_grado, id_paralelo)
+EVALUACION (id_evaluacion, nota, id_inscripcion, id_actividad)
+ALERTA (id_alerta, nivel, fecha, estado, motivo, id_inscripcion)
+CITACION (id_citacion, objetivo, motivo, fecha_emision, fecha_cita, estado, id_inscripcion, id_usuario_docente)
+COMUNICADO (id_comunicado, titulo, fecha_evento, hora_evento, descripcion, id_usuario_docente, id_materia, id_grado, id_paralelo)
+ANUNCIO (id_anuncio, fecha, titulo, hora, descripcion, url_imagen, id_usuario_administrador, id_nivel)
+NOTIFICACION (id_notificacion, tipo, titulo, fecha, mensaje, id_usuario)
+LOG_ACTIVIDAD (id_log_actividad, accion, detalle, fecha, id_usuario)
+TEST (id_test, nombre, tipo, descripcion)
+PREGUNTA (id_pregunta, enunciado, es_invertida, orden, activa, id_dimension)
+DIMENSION (id_dimension, descripcion, codigo, nombre, id_test)
+RESPUESTA (id_respuesta, valor, fecha, texto, id_pregunta, id_usuario_estudiante)
+OTORGA (id_dimension, id_materia, peso)
+CARRERA (id_carrera, nombre, descripcion)
+ASOCIA (id_dimension, id_carrera, peso)
+APOYA (id_dimension_hexaco, id_dimension_riasec, peso)
+INFORME_VOCACIONAL (id_informe, fecha, estado, resultados, contenido, url_pdf, id_usuario_estudiante, id_usuario_administrador)
+
+
+4. ESTRUCTURA DE ARCHIVOS Y ORDEN DE EJECUCIÓN
+
+Cada tabla tiene su propio archivo en src/database/seeders/, numerado según sus dependencias. Importa los seeders en run-seeders.ts en un arreglo explícito y en este orden.
+
+Archivo                            -> Depende de
+00-rol.seeder.ts                   -> ninguna
+01-usuario.seeder.ts               -> rol
+02-administrador.seeder.ts         -> usuario
+03-docente.seeder.ts               -> usuario
+04-estudiante.seeder.ts            -> usuario
+05-tutor.seeder.ts                 -> usuario
+06-nivel.seeder.ts                 -> administrador
+07-grado.seeder.ts                 -> nivel
+08-paralelo.seeder.ts              -> grado
+09-materia.seeder.ts               -> ninguna
+10-dia.seeder.ts                   -> ninguna
+11-trimestre.seeder.ts             -> ninguna
+12-categoria.seeder.ts             -> ninguna
+13-asesora.seeder.ts               -> docente, paralelo
+14-dicta.seeder.ts                 -> paralelo, docente, materia, día
+15-inscripcion.seeder.ts           -> estudiante, paralelo
+16-supervisa.seeder.ts             -> estudiante, tutor
+17-permiso.seeder.ts               -> tutor, administrador
+18-asistencia.seeder.ts            -> estudiante, permiso
+19-observacion.seeder.ts           -> estudiante, docente, materia
+20-actividad.seeder.ts             -> materia, docente, trimestre, categoría, paralelo
+21-evaluacion.seeder.ts            -> inscripción, actividad
+22-alerta.seeder.ts                -> inscripción
+23-citacion.seeder.ts              -> inscripción, docente
+24-comunicado.seeder.ts            -> docente, materia, paralelo
+25-anuncio.seeder.ts               -> administrador, nivel
+26-notificacion.seeder.ts          -> usuario
+27-log-actividad.seeder.ts         -> usuario
+28-test.seeder.ts                  -> ninguna
+29-dimension.seeder.ts             -> test
+30-pregunta.seeder.ts              -> dimensión
+31-carrera.seeder.ts               -> ninguna
+32-otorga.seeder.ts                -> dimensión, materia
+33-asocia.seeder.ts                -> dimensión, carrera
+34-apoya.seeder.ts                 -> dimensión (dos veces)
+35-respuesta.seeder.ts             -> pregunta, estudiante
+36-informe-vocacional.seeder.ts    -> estudiante, administrador
+
+Archivos de apoyo, sin número:
+- seeder.interface.ts: contrato run(manager: EntityManager, ctx: SeedContext).
+- seed-context.ts: mapas tipados de clave natural a ID, incluida la llave compuesta de paralelo.
+- find-or-create.ts: busca por clave natural, inserta si no existe y siempre devuelve el registro.
+- fechas.ts: todas las fechas base en un solo lugar.
+- run-seeders.ts: abre la transacción y ejecuta en orden.
+
+Scripts en package.json: "seed" (idempotente) y "seed:fresh" (vacía y vuelve a sembrar). seed:fresh solo funciona si NODE_ENV no es production y SEED_ALLOW_RESET=true; muestra el host de la base antes de borrar, usa TRUNCATE ... RESTART IDENTITY CASCADE sobre estas 37 tablas y no toca la tabla de migraciones.
+
+
+5. CUIDADOS TÉCNICOS CON LAS LLAVES
+
+- ADMINISTRADOR, DOCENTE, ESTUDIANTE y TUTOR comparten llave con USUARIO: su PK es el id_usuario ya creado.
+- PARALELO tiene PK compuesta (id_grado, id_paralelo). Verifica en la entidad si id_paralelo es generado o manual. Toda tabla que lo referencie debe recibir AMBAS columnas del mismo paralelo.
+- En DICTA, ASESORA, SUPERVISA, OTORGA, ASOCIA y APOYA verifica la PK real antes de definir la clave de búsqueda.
+- Si una entidad tiene columna FK y relación a la vez, asigna ambas de forma consistente.
+- Hashea las contraseñas con la misma librería y configuración que usa auth. La contraseña de prueba viene de SEED_PASSWORD.
+- Guarda fechas sin hora como YYYY-MM-DD para evitar desfases de zona horaria.
+
+
+6. DATOS A SEMBRAR
+
+- Roles: los que esperan los guards (administrador, docente, estudiante, tutor).
+- Administradores: 3 (director, secretaria y psicólogo).
+- Docentes: 4.
+- Estudiantes: 8 (cinco en 6to de secundaria A y tres en 5to de secundaria A).
+- Tutores: 6 (uno con dos hijos y un estudiante con dos tutores).
+- Estructura: nivel secundaria, grados 5to y 6to, paralelo A en ambos y B en 6to (vacío, para probar inscripciones).
+- Académico: 6 materias, lunes a viernes, 3 trimestres.
+- Categorías: Ser 10, Saber 45, Hacer 40, Autoevaluación 5 (total 100).
+- Calificaciones: en 3 materias por curso y por trimestre, una actividad por categoría.
+- Vocacional: test RIASEC (R, I, A, S, E, C) y test HEXACO (H, E, X, A, C, O), 2 preguntas por dimensión, 6 carreras.
+
+Trimestres 2026: del 02-02 al 05-08, del 05-11 al 08-31 y del 09-01 al 12-02 (mes-día). Deja los dos primeros cerrados y el tercero abierto, usando los valores reales del enum. Si el backend valida contra la fecha actual, avisa antes de cambiar las fechas.
+
+Perfiles de estudiantes para que cada función tenga un caso:
+- E1 (6to A): buen rendimiento, test completo, informe aprobado.
+- E2 (6to A): notas bajas y faltas, alerta roja, citación por programar.
+- E3 (6to A): rendimiento medio, alerta de nivel intermedio, citación manual programada.
+- E4 (6to A): intereses altos en un área con notas bajas en ella, informe en borrador.
+- E5 (6to A): test incompleto, sin informe.
+- E6 (5to A): permiso aprobado con asistencias vinculadas.
+- E7 (5to A): permiso pendiente y otro rechazado.
+- E8 (5to A): sin incidencias.
+
+Usa usernames fáciles de recordar y deja un usuario de cada rol con cambio_pswd en el valor que obliga a cambiar la contraseña, y el resto sin esa obligación.
+
+
+7. REGLAS DE COHERENCIA
+
+Usuarios y estructura
+- Cada usuario aparece solo en la tabla hija que corresponde a su rol.
+- Cada estudiante tiene una sola inscripción activa y un solo tutor principal.
+- Cada paralelo con estudiantes tiene un asesor.
+- En DICTA no hay choques de horario para un docente ni para un paralelo, y las horas respetan el turno del nivel.
+
+Académico
+- ACTIVIDAD, COMUNICADO y OBSERVACION solo usan combinaciones de docente, materia y curso que existen en DICTA.
+- La fecha de cada actividad cae dentro de su trimestre.
+- puntaje_max de la actividad no supera el de su categoría. Define peso_porcentaje según el cálculo que hace el backend.
+- Cada evaluación une una inscripción y una actividad del mismo curso, con 0 <= nota <= puntaje_max, sin duplicados.
+
+Asistencia, permisos, alertas y citaciones
+- Hay como máximo una asistencia por estudiante y día, solo en días hábiles.
+- Una asistencia con id_permiso tiene estado de permiso, cae dentro del rango de un permiso aprobado y ese permiso lo pidió un tutor del estudiante. Las demás llevan id_permiso nulo.
+- Un permiso pendiente no tiene administrador asignado, si la columna admite nulo.
+- Las alertas son coherentes con las notas y faltas sembradas, según los umbrales del código.
+- Solo una alerta roja genera citación automática, en estado por programar y con fecha_cita nula. La crea el seeder, no el servicio.
+- El docente de una citación dicta en el curso del estudiante. Si hay fecha_cita, no es anterior a fecha_emision.
+- Notificaciones y logs corresponden a hechos que sí existen en los datos. Los estudiantes no reciben notificaciones de citación.
+
+Orientación vocacional
+- Los enunciados son inventados y marcados como datos de prueba. No copies ítems de HEXACO-PI-R ni de O*NET.
+- Al menos una pregunta de cada dimensión HEXACO es invertida.
+- APOYA va siempre de una dimensión HEXACO a una dimensión RIASEC.
+- Los pesos de OTORGA, ASOCIA y APOYA siguen la escala y las sumas que espere el código.
+- Solo estudiantes de 6to responden, con un valor válido en la escala y una respuesta por pregunta.
+- Solo hay informe para quien completó el test. "resultados" se calcula a partir de sus respuestas y notas (reutiliza la función de cálculo si existe) y lo revisa el administrador psicólogo.
+
+
+8. FORMA DE TRABAJO
+
+1. Inspección. Entrega un resumen de PK, FK, columnas únicas, enums, campos nulos permitidos y diferencias con este documento. Espera confirmación.
+2. Infraestructura y seeders 00 a 08.
+3. Seeders 09 a 21.
+4. Seeders 22 a 27.
+5. Seeders 28 a 36.
+
+Al terminar cada bloque, compila, ejecuta el seed y corrige los errores antes de continuar.
+
+
+9. CRITERIOS DE ACEPTACIÓN
+
+- npm run seed:fresh termina sin errores sobre una base recién migrada.
+- npm run seed ejecutado después no cambia el número de filas de ninguna tabla.
+- Las 37 tablas tienen datos y la consola muestra el conteo por tabla.
+- Se puede iniciar sesión con un usuario de cada rol.
+- Consultas de verificación devuelven cero filas para: notas fuera de rango, evaluaciones de otro curso, actividades sin asignación en DICTA, permisos usados por un tutor ajeno y estudiantes sin tutor principal.
+- Entrega al final la lista de usuarios de prueba, qué caso cubre cada estudiante y los comandos para ejecutar.
+
+10-finalmente dame todas las credenciales que pusiste en rol,usuario (estudiante, docente,tutor y administrador),toda la informacion de esas tablas que pertenecen a uno incluyendo la contraseña
