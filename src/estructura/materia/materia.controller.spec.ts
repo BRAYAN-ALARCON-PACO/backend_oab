@@ -8,7 +8,7 @@ describe('MateriaController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [MateriaController],
-      providers: [MateriaService],
+      providers: [{ provide: MateriaService, useValue: {} }],
     }).compile();
 
     controller = module.get<MateriaController>(MateriaController);

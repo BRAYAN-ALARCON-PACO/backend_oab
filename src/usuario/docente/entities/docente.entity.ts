@@ -9,6 +9,7 @@ import {
 import { Asesora } from '../../../asignacion/asesora/entities/asesora.entity';
 import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
 import { Actividad } from '../../../calificacion/actividad/entities/actividad.entity';
+import { Comunicado } from '../../../aviso/comunicado/entities/comunicado.entity';
 import { Citacion } from '../../../comunicacion/citacion/entities/citacion.entity';
 import { Observacion } from '../../../comunicacion/observacion/entities/observacion.entity';
 import { Usuario } from '../../entities/usuario.entity';
@@ -44,4 +45,7 @@ export class Docente {
 
   @OneToMany(() => Citacion, (citacion) => citacion.docente)
   citaciones: Citacion[];
+
+  @OneToMany(() => Comunicado, (comunicado) => comunicado.docente)
+  comunicados: Comunicado[];
 }

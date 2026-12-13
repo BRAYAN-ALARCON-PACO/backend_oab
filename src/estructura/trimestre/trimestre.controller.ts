@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { IdPipe } from '../../common/pipes/id.pipe';
@@ -15,6 +16,7 @@ export class TrimestreController {
     return this.trimestreService.crear(dto);
   }
 
+  @Public()
   @Get()
   listar() {
     return this.trimestreService.listar();

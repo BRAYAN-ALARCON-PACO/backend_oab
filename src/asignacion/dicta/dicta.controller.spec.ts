@@ -8,7 +8,7 @@ describe('DictaController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DictaController],
-      providers: [DictaService],
+      providers: [{ provide: DictaService, useValue: {} }],
     }).compile();
 
     controller = module.get<DictaController>(DictaController);

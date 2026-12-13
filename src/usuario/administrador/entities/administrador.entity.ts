@@ -6,7 +6,9 @@ import {
   OneToOne,
   PrimaryColumn,
 } from 'typeorm';
+import { Anuncio } from '../../../aviso/anuncio/entities/anuncio.entity';
 import { Permiso } from '../../../comunicacion/permiso/entities/permiso.entity';
+import { InformeVocacional } from '../../../orientacion/informe_vocacional/entities/informe_vocacional.entity';
 import { Usuario } from '../../entities/usuario.entity';
 
 @Entity('administrador')
@@ -28,4 +30,13 @@ export class Administrador {
 
   @OneToMany(() => Permiso, (permiso) => permiso.administrador)
   permisos: Permiso[];
+
+  @OneToMany(() => Anuncio, (anuncio) => anuncio.administrador)
+  anuncios: Anuncio[];
+
+  @OneToMany(
+    () => InformeVocacional,
+    (informe) => informe.administrador,
+  )
+  informesVocacionales: InformeVocacional[];
 }

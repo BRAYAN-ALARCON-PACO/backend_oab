@@ -8,7 +8,7 @@ describe('ImagenController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ImagenController],
-      providers: [ImagenService],
+      providers: [{ provide: ImagenService, useValue: {} }],
     }).compile();
 
     controller = module.get<ImagenController>(ImagenController);

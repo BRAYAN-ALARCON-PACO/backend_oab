@@ -8,7 +8,7 @@ describe('DiaController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DiaController],
-      providers: [DiaService],
+      providers: [{ provide: DiaService, useValue: {} }],
     }).compile();
 
     controller = module.get<DiaController>(DiaController);
