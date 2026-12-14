@@ -21,9 +21,7 @@ export function nivelPublico(nivel: Nivel) {
     ...nivelResumen(nivel),
     ...(nivel.administrador?.usuario
       ? {
-          administrador: perfilAdministrador(
-            nivel.administrador as Administrador,
-          ),
+          administrador: perfilAdministrador(nivel.administrador),
         }
       : {}),
   };

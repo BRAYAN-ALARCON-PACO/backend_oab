@@ -6,6 +6,7 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { Anuncio } from '../../../aviso/anuncio/entities/anuncio.entity';
 import { Grado } from '../../grado/entities/grado.entity';
 import { Administrador } from '../../../usuario/administrador/entities/administrador.entity';
 import { TurnoNivel } from '../enums/turno-nivel.enum';
@@ -33,4 +34,7 @@ export class Nivel {
 
   @OneToMany(() => Grado, (grado) => grado.nivel)
   grados: Grado[];
+
+  @OneToMany(() => Anuncio, (anuncio) => anuncio.nivel)
+  anuncios: Anuncio[];
 }

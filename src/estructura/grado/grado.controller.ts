@@ -31,10 +31,7 @@ export class GradoController {
   }
 
   @Patch(':id')
-  actualizar(
-    @Param('id', IdPipe) id: number,
-    @Body() dto: ActualizarGradoDto,
-  ) {
+  actualizar(@Param('id', IdPipe) id: number, @Body() dto: ActualizarGradoDto) {
     return this.gradoService.actualizar(id, dto);
   }
 }

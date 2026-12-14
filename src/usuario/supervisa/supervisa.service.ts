@@ -4,27 +4,143 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../../common/utils/fecha-la-paz.util';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Estudiante } from '../estudiante/entities/estudiante.entity';
 import { Tutor } from '../tutor/entities/tutor.entity';
 import { ActualizarSupervisaDto, CrearSupervisaDto } from './dto/supervisa.dto';
 import { Supervisa } from './entities/supervisa.entity';
 import {
+  cursoDesdeInscripcion,
+  estudianteSupervisadoPublico,
+  EstudianteSupervisadoPublico,
   RELACIONES_SUPERVISA,
+  RELACIONES_SUPERVISA_TUTOR,
   supervisaPublico,
 } from './dto/supervisa-publico';
+
+const MENSAJE_ESTUDIANTE_NO_ENCONTRADO = 'Estudiante no encontrado';
+
+const RELACIONES_INSCRIPCION_CURSO = {
+  paralelo: { grado: { nivel: true } },
+} as const;
 
 @Injectable()
 export class SupervisaService {
   constructor(
     @InjectRepository(Supervisa)
     private readonly supervisaRepo: Repository<Supervisa>,
+    @InjectRepository(Inscripcion)
+    private readonly inscripcionRepo: Repository<Inscripcion>,
     private readonly dataSource: DataSource,
   ) {}
 
+  /**
+   * Verifica que el tutor tenga vínculo de supervisión con el estudiante.
+   * Todos los tutores en `supervisa` tienen el mismo acceso (principal o no).
+   * TODO: aquí se podrá diferenciar permisos por `esPrincipal` u otros criterios.
+   */
+  async assertTutorSupervisa(
+    idTutor: number,
+    idEstudiante: number,
+  ): Promise<void> {
+    const existe = await this.supervisaRepo.exist({
+      where: {
+        idUsuarioTutor: idTutor,
+        idUsuarioEstudiante: idEstudiante,
+      },
+    });
+    if (!existe) {
+      throw new NotFoundException(MENSAJE_ESTUDIANTE_NO_ENCONTRADO);
+    }
+    const estudiante = await this.supervisaRepo.manager.findOne(Estudiante, {
+      where: { idUsuarioEstudiante: idEstudiante },
+    });
+    if (!estudiante) {
+      throw new NotFoundException(MENSAJE_ESTUDIANTE_NO_ENCONTRADO);
+    }
+  }
+
+  async estudiantesDeTutor(
+    idTutor: number,
+  ): Promise<EstudianteSupervisadoPublico[]> {
+    const registros = await this.supervisaRepo.find({
+      where: { idUsuarioTutor: idTutor },
+      relations: RELACIONES_SUPERVISA_TUTOR,
+      order: { idUsuarioEstudiante: 'ASC' },
+    });
+    const idsEstudiantes = registros.map((r) => r.idUsuarioEstudiante);
+    const cursos = await this.cursosVigentesPorEstudiantes(idsEstudiantes);
+    return registros.map((registro) =>
+      estudianteSupervisadoPublico(
+        registro,
+        cursos.get(registro.idUsuarioEstudiante) ?? null,
+      ),
+    );
+  }
+
+  async estudianteDeTutor(
+    idTutor: number,
+    idEstudiante: number,
+  ): Promise<EstudianteSupervisadoPublico> {
+    await this.assertTutorSupervisa(idTutor, idEstudiante);
+    const registro = await this.supervisaRepo.findOne({
+      where: {
+        idUsuarioTutor: idTutor,
+        idUsuarioEstudiante: idEstudiante,
+      },
+      relations: RELACIONES_SUPERVISA_TUTOR,
+    });
+    if (!registro) {
+      throw new NotFoundException(MENSAJE_ESTUDIANTE_NO_ENCONTRADO);
+    }
+    const cursos = await this.cursosVigentesPorEstudiantes([idEstudiante]);
+    return estudianteSupervisadoPublico(
+      registro,
+      cursos.get(idEstudiante) ?? null,
+    );
+  }
+
+  /**
+   * Patrón estándar para endpoints del tutor que operan sobre un recurso propio
+   * (p. ej. permiso, citación) vinculado a una inscripción del estudiante supervisado.
+   *
+   * @example
+   * ```ts
+   * const permiso = await this.supervisaService.conRecursoEstudianteSupervisado(
+   *   idTutor,
+   *   idEstudiante,
+   *   () =>
+   *     this.permisoRepo.findOne({
+   *       where: { idPermiso, idUsuarioEstudiante: idEstudiante },
+   *     }),
+   * );
+   * ```
+   */
+  async conRecursoEstudianteSupervisado<T>(
+    idTutor: number,
+    idEstudiante: number,
+    obtenerRecurso: () => Promise<T | null | undefined>,
+  ): Promise<T> {
+    await this.assertTutorSupervisa(idTutor, idEstudiante);
+    const recurso = await obtenerRecurso();
+    if (!recurso) {
+      throw new NotFoundException(MENSAJE_ESTUDIANTE_NO_ENCONTRADO);
+    }
+    return recurso;
+  }
+
   async crear(dto: CrearSupervisaDto) {
     await this.dataSource.transaction(async (manager) => {
-      await this.assertPerfiles(manager, dto.idUsuarioEstudiante, dto.idUsuarioTutor);
+      await this.assertPerfiles(
+        manager,
+        dto.idUsuarioEstudiante,
+        dto.idUsuarioTutor,
+      );
       const existente = await manager.findOne(Supervisa, {
         where: {
           idUsuarioEstudiante: dto.idUsuarioEstudiante,
@@ -96,10 +212,7 @@ export class SupervisaService {
       }
       if (dto.esPrincipal !== undefined) {
         if (dto.esPrincipal && !registro.esPrincipal) {
-          await this.quitarPrincipalDeEstudiante(
-            manager,
-            idUsuarioEstudiante,
-          );
+          await this.quitarPrincipalDeEstudiante(manager, idUsuarioEstudiante);
         }
         registro.esPrincipal = dto.esPrincipal;
       }
@@ -112,6 +225,37 @@ export class SupervisaService {
     const registro = await this.buscar(idUsuarioEstudiante, idUsuarioTutor);
     await this.supervisaRepo.remove(registro);
     return { message: 'Supervisión eliminada' };
+  }
+
+  private async cursosVigentesPorEstudiantes(
+    idsEstudiantes: number[],
+  ): Promise<Map<number, ReturnType<typeof cursoDesdeInscripcion>>> {
+    const mapa = new Map<number, ReturnType<typeof cursoDesdeInscripcion>>();
+    if (!idsEstudiantes.length) {
+      return mapa;
+    }
+    const anioVigente = anioActualEnZonaLaPaz();
+    const inscripciones = await this.inscripcionRepo.find({
+      where: {
+        idUsuarioEstudiante: In(idsEstudiantes),
+        estado: true,
+      },
+      relations: RELACIONES_INSCRIPCION_CURSO,
+      order: { fecha: 'DESC', idInscripcion: 'DESC' },
+    });
+    for (const inscripcion of inscripciones) {
+      if (mapa.has(inscripcion.idUsuarioEstudiante)) {
+        continue;
+      }
+      if (anioDeCadenaFecha(inscripcion.fecha) !== anioVigente) {
+        continue;
+      }
+      mapa.set(
+        inscripcion.idUsuarioEstudiante,
+        cursoDesdeInscripcion(inscripcion),
+      );
+    }
+    return mapa;
   }
 
   private async listarFiltrado(where: {

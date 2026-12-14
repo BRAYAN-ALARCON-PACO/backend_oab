@@ -1,0 +1,246 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
+import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
+import { EstadoPermiso } from '../permiso/enums/estado-permiso.enum';
+import { Permiso } from '../permiso/entities/permiso.entity';
+import {
+  ActualizarAsistenciaDto,
+  CrearAsistenciaDto,
+} from './dto/asistencia.dto';
+import {
+  asistenciaPublico,
+  RELACIONES_ASISTENCIA,
+} from './dto/asistencia-publico';
+import { Asistencia } from './entities/asistencia.entity';
+import { EstadoAsistencia } from './enums/estado-asistencia.enum';
+
+@Injectable()
+export class AsistenciaService {
+  constructor(
+    @InjectRepository(Asistencia)
+    private readonly asistenciaRepo: Repository<Asistencia>,
+    @InjectRepository(Estudiante)
+    private readonly estudianteRepo: Repository<Estudiante>,
+    @InjectRepository(Permiso)
+    private readonly permisoRepo: Repository<Permiso>,
+    @InjectRepository(Supervisa)
+    private readonly supervisaRepo: Repository<Supervisa>,
+    private readonly supervisaService: SupervisaService,
+  ) {}
+
+  async crear(dto: CrearAsistenciaDto) {
+    await this.assertEstudiante(dto.idUsuarioEstudiante);
+    const idPermiso = await this.resolverIdPermiso(
+      dto.estado,
+      dto.idPermiso,
+      dto.idUsuarioEstudiante,
+      dto.fecha,
+    );
+
+    const existente = await this.asistenciaRepo.findOne({
+      where: {
+        idUsuarioEstudiante: dto.idUsuarioEstudiante,
+        fecha: dto.fecha,
+      },
+    });
+    if (existente) {
+      throw new ConflictException(
+        'Ya existe un registro de asistencia para ese estudiante en esa fecha',
+      );
+    }
+
+    const guardado = await this.asistenciaRepo.save(
+      this.asistenciaRepo.create({
+        fecha: dto.fecha,
+        estado: dto.estado,
+        idUsuarioEstudiante: dto.idUsuarioEstudiante,
+        idPermiso,
+      }),
+    );
+    return this.obtener(guardado.idAsistencia);
+  }
+
+  async listar() {
+    const registros = await this.asistenciaRepo.find({
+      relations: RELACIONES_ASISTENCIA,
+      order: { fecha: 'DESC', idAsistencia: 'DESC' },
+    });
+    return registros.map((item) => asistenciaPublico(item));
+  }
+
+  async listarPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ) {
+    await this.assertEstudiante(idUsuarioEstudiante);
+    if (usuario?.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
+    }
+    return this.listarFiltrado({ idUsuarioEstudiante });
+  }
+
+  async listarPorFecha(fecha: string) {
+    return this.listarFiltrado({ fecha });
+  }
+
+  async obtener(idAsistencia: number, usuario?: UsuarioAutenticado) {
+    const asistencia = await this.buscar(idAsistencia);
+    if (usuario?.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        asistencia.idUsuarioEstudiante,
+      );
+    }
+    return asistenciaPublico(asistencia);
+  }
+
+  async actualizar(idAsistencia: number, dto: ActualizarAsistenciaDto) {
+    const asistencia = await this.asistenciaRepo.findOne({
+      where: { idAsistencia },
+    });
+    if (!asistencia) {
+      throw new NotFoundException('Asistencia no encontrada');
+    }
+
+    const fecha = dto.fecha ?? asistencia.fecha;
+    const estado = dto.estado ?? asistencia.estado;
+
+    if (dto.fecha !== undefined && dto.fecha !== asistencia.fecha) {
+      const conflicto = await this.asistenciaRepo.findOne({
+        where: {
+          idUsuarioEstudiante: asistencia.idUsuarioEstudiante,
+          fecha: dto.fecha,
+        },
+      });
+      if (conflicto && conflicto.idAsistencia !== idAsistencia) {
+        throw new ConflictException(
+          'Ya existe un registro de asistencia para ese estudiante en esa fecha',
+        );
+      }
+      asistencia.fecha = dto.fecha;
+    }
+
+    const debeRevalidarPermiso =
+      dto.estado !== undefined ||
+      dto.idPermiso !== undefined ||
+      (dto.fecha !== undefined && estado === EstadoAsistencia.PERMISO);
+
+    if (debeRevalidarPermiso) {
+      const idPermisoBody =
+        dto.idPermiso !== undefined
+          ? dto.idPermiso
+          : (asistencia.idPermiso ?? undefined);
+      asistencia.estado = estado;
+      asistencia.idPermiso = await this.resolverIdPermiso(
+        estado,
+        idPermisoBody,
+        asistencia.idUsuarioEstudiante,
+        fecha,
+      );
+    }
+
+    await this.asistenciaRepo.save(asistencia);
+    return this.obtener(idAsistencia);
+  }
+
+  async eliminar(idAsistencia: number) {
+    const asistencia = await this.buscar(idAsistencia);
+    await this.asistenciaRepo.remove(asistencia);
+    return { message: 'Asistencia eliminada' };
+  }
+
+  private async listarFiltrado(where: FindOptionsWhere<Asistencia>) {
+    const registros = await this.asistenciaRepo.find({
+      where,
+      relations: RELACIONES_ASISTENCIA,
+      order: { fecha: 'DESC', idAsistencia: 'DESC' },
+    });
+    return registros.map((item) => asistenciaPublico(item));
+  }
+
+  private async buscar(idAsistencia: number): Promise<Asistencia> {
+    const asistencia = await this.asistenciaRepo.findOne({
+      where: { idAsistencia },
+      relations: RELACIONES_ASISTENCIA,
+    });
+    if (!asistencia) {
+      throw new NotFoundException('Asistencia no encontrada');
+    }
+    return asistencia;
+  }
+
+  private async assertEstudiante(idUsuarioEstudiante: number): Promise<void> {
+    const estudiante = await this.estudianteRepo.findOne({
+      where: { idUsuarioEstudiante },
+    });
+    if (!estudiante) {
+      throw new NotFoundException('Estudiante no encontrado');
+    }
+  }
+
+  private async resolverIdPermiso(
+    estado: EstadoAsistencia,
+    idPermiso: number | undefined | null,
+    idUsuarioEstudiante: number,
+    fecha: string,
+  ): Promise<number | null> {
+    if (estado !== EstadoAsistencia.PERMISO) {
+      if (idPermiso !== undefined && idPermiso !== null) {
+        throw new BadRequestException(
+          'No debe indicar permiso si el estado no es PERMISO',
+        );
+      }
+      return null;
+    }
+
+    if (idPermiso === undefined || idPermiso === null) {
+      throw new BadRequestException(
+        'Debe indicar el permiso cuando el estado es PERMISO',
+      );
+    }
+
+    const permiso = await this.permisoRepo.findOne({
+      where: { idPermiso },
+    });
+    if (!permiso) {
+      throw new NotFoundException('Permiso no encontrado');
+    }
+    if (permiso.estado !== EstadoPermiso.APROBADO) {
+      throw new BadRequestException(
+        'Solo se puede vincular un permiso en estado APROBADO',
+      );
+    }
+    if (fecha < permiso.fechaInicio || fecha > permiso.fechaFin) {
+      throw new BadRequestException(
+        'La fecha de asistencia debe estar dentro del rango del permiso',
+      );
+    }
+
+    const vinculo = await this.supervisaRepo.findOne({
+      where: {
+        idUsuarioEstudiante,
+        idUsuarioTutor: permiso.idUsuarioTutor,
+      },
+    });
+    if (!vinculo) {
+      throw new BadRequestException(
+        'El permiso no corresponde a un tutor del estudiante',
+      );
+    }
+
+    return idPermiso;
+  }
+}

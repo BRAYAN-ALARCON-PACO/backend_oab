@@ -1,7 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { rutaConPrefijoGlobal } from '../src/common/constants/api.constants';
+import { configureNestApp } from '../src/config/configure-app';
 import { AppModule } from './../src/app.module';
 
 describe('AppController (e2e)', () => {
@@ -12,13 +15,18 @@ describe('AppController (e2e)', () => {
       imports: [AppModule],
     }).compile();
 
-    app = moduleFixture.createNestApplication();
+    app = moduleFixture.createNestApplication<NestExpressApplication>();
+    configureNestApp(app);
     await app.init();
   });
 
-  it('/ (GET)', () => {
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it(`${rutaConPrefijoGlobal('/')} (GET)`, () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get(rutaConPrefijoGlobal('/'))
       .expect(200)
       .expect('Hello World!');
   });

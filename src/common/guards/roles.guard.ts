@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
+import { pathHttpSinPrefijoApi } from '../constants/api.constants';
 import { RUTAS_CON_CAMBIO_PASSWORD } from '../constants/auth.constants';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
@@ -35,9 +36,7 @@ export class RolesGuard implements CanActivate {
     }
 
     if (user.cambioPswd) {
-      const path =
-        (request.path || request.url || '').split('?')[0].replace(/\/+$/, '') ||
-        '/';
+      const path = pathHttpSinPrefijoApi(request.path || request.url || '/');
       if (!RUTAS_CON_CAMBIO_PASSWORD.has(path)) {
         throw new ForbiddenException(
           'Debe cambiar su contraseña antes de continuar',

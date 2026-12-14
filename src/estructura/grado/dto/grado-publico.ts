@@ -13,6 +13,6 @@ export function gradoPublico(grado: Grado) {
     descripcion: grado.descripcion,
     numero: grado.numero,
     idNivel: grado.idNivel,
-    ...(grado.nivel ? { nivel: nivelResumen(grado.nivel as Nivel) } : {}),
+    ...(grado.nivel ? { nivel: nivelResumen(grado.nivel) } : {}),
   };
 }

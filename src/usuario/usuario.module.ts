@@ -7,7 +7,11 @@ import { UsuarioService } from './usuario.service';
 import { SupervisaModule } from './supervisa/supervisa.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Usuario]), LogActividadModule, SupervisaModule],
+  imports: [
+    TypeOrmModule.forFeature([Usuario]),
+    LogActividadModule,
+    SupervisaModule,
+  ],
   controllers: [UsuarioController],
   providers: [UsuarioService],
   exports: [UsuarioService],

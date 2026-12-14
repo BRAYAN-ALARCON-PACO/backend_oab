@@ -23,7 +23,8 @@
     "migration:generate": "npm run typeorm -- -d ./typeorm.config.ts migration:generate ./src/database/migrations/%npm_config_name%",
     "migration:create": "npm run typeorm -- migration:create ./src/database/migrations/%npm_config_name%",
     "migration:revert": "npm run typeorm -- -d ./typeorm.config.ts migration:revert",
-    "seed": "ts-node -P tsconfig.seed.json src/database/seeds/seed.ts"
+    "seed": "ts-node -P tsconfig.seed.json src/database/seeders/run-seeders.ts",
+    "seed:fresh": "ts-node -P tsconfig.seed.json src/database/seeders/run-seeders.ts --fresh"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -33,6 +34,7 @@
     "@nestjs/mapped-types": "*",
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
+    "@nestjs/serve-static": "^5.0.4",
     "@nestjs/throttler": "^6.5.0",
     "@nestjs/typeorm": "^11.0.0",
     "bcrypt": "^5.1.1",
@@ -60,6 +62,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.20.7",
     "@types/passport-jwt": "^4.0.2",
     "@types/passport-local": "^1.0.38",

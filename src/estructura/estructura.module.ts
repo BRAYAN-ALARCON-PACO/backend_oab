@@ -6,6 +6,12 @@ import { GradoModule } from './grado/grado.module';
 import { ParaleloModule } from './paralelo/paralelo.module';
 
 @Module({
-  imports: [NivelModule, MateriaModule, TrimestreModule, GradoModule, ParaleloModule]
+  imports: [
+    NivelModule,
+    MateriaModule,
+    TrimestreModule,
+    GradoModule,
+    ParaleloModule,
+  ],
 })
 export class EstructuraModule {}

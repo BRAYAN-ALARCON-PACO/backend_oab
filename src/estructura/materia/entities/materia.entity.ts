@@ -1,4 +1,9 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Dicta } from '../../../asignacion/dicta/entities/dicta.entity';
+import { Actividad } from '../../../calificacion/actividad/entities/actividad.entity';
+import { Comunicado } from '../../../aviso/comunicado/entities/comunicado.entity';
+import { Observacion } from '../../../comunicacion/observacion/entities/observacion.entity';
+import { Otorga } from '../../../orientacion/otorga/entities/otorga.entity';
 
 @Entity('materia')
 export class Materia {
@@ -13,4 +18,19 @@ export class Materia {
 
   @Column({ name: 'carga_horaria', type: 'smallint' })
   cargaHoraria: number;
+
+  @OneToMany(() => Dicta, (dicta) => dicta.materia)
+  dictas: Dicta[];
+
+  @OneToMany(() => Actividad, (actividad) => actividad.materia)
+  actividades: Actividad[];
+
+  @OneToMany(() => Observacion, (observacion) => observacion.materia)
+  observaciones: Observacion[];
+
+  @OneToMany(() => Comunicado, (comunicado) => comunicado.materia)
+  comunicados: Comunicado[];
+
+  @OneToMany(() => Otorga, (otorga) => otorga.materia)
+  otorgas: Otorga[];
 }
