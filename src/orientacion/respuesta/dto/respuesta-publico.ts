@@ -18,11 +18,11 @@ export function respuestaPublico(respuesta: Respuesta) {
     idPregunta: respuesta.idPregunta,
     idUsuarioEstudiante: respuesta.idUsuarioEstudiante,
     ...(respuesta.pregunta
-      ? { pregunta: preguntaPublico(respuesta.pregunta as Pregunta) }
+      ? { pregunta: preguntaPublico(respuesta.pregunta) }
       : {}),
     ...(respuesta.estudiante?.usuario
       ? {
-          estudiante: perfilEstudiante(respuesta.estudiante as Estudiante),
+          estudiante: perfilEstudiante(respuesta.estudiante),
         }
       : {}),
   };

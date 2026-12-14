@@ -1,6 +1,9 @@
 import { Administrador } from '../../../usuario/administrador/entities/administrador.entity';
 import { Tutor } from '../../../usuario/tutor/entities/tutor.entity';
-import { perfilAdministrador, perfilTutor } from '../../../usuario/usuario-publico';
+import {
+  perfilAdministrador,
+  perfilTutor,
+} from '../../../usuario/usuario-publico';
 import { Permiso } from '../entities/permiso.entity';
 
 export const RELACIONES_PERMISO = {
@@ -18,14 +21,10 @@ export function permisoPublico(permiso: Permiso) {
     estado: permiso.estado,
     idUsuarioTutor: permiso.idUsuarioTutor,
     idUsuarioAdministrador: permiso.idUsuarioAdministrador,
-    ...(permiso.tutor?.usuario
-      ? { tutor: perfilTutor(permiso.tutor as Tutor) }
-      : {}),
+    ...(permiso.tutor?.usuario ? { tutor: perfilTutor(permiso.tutor) } : {}),
     ...(permiso.administrador?.usuario
       ? {
-          administrador: perfilAdministrador(
-            permiso.administrador as Administrador,
-          ),
+          administrador: perfilAdministrador(permiso.administrador),
         }
       : {}),
   };

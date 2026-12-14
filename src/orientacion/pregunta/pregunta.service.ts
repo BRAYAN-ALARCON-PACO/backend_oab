@@ -7,10 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
 import { Dimension } from '../dimension/entities/dimension.entity';
 import { ActualizarPreguntaDto, CrearPreguntaDto } from './dto/pregunta.dto';
-import {
-  preguntaPublico,
-  RELACIONES_PREGUNTA,
-} from './dto/pregunta-publico';
+import { preguntaPublico, RELACIONES_PREGUNTA } from './dto/pregunta-publico';
 import { Pregunta } from './entities/pregunta.entity';
 
 @Injectable()

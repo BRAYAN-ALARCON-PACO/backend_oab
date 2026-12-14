@@ -78,10 +78,7 @@ export class ApoyaController {
 
   @Patch('registro')
   @Roles(NombreRol.ADMINISTRADOR)
-  actualizar(
-    @Query() clave: ClaveApoyaDto,
-    @Body() dto: ActualizarApoyaDto,
-  ) {
+  actualizar(@Query() clave: ClaveApoyaDto, @Body() dto: ActualizarApoyaDto) {
     return this.apoyaService.actualizar(clave, dto);
   }
 

@@ -12,6 +12,7 @@ const ESTUDIANTES_CURSO: Array<{ key: string; paraleloKey: '6A' | '5A' }> = [
   { key: 'est.e6', paraleloKey: '5A' },
   { key: 'est.e7', paraleloKey: '5A' },
   { key: 'est.e8', paraleloKey: '5A' },
+  { key: 'est.e9', paraleloKey: '6A' },
 ];
 
 export const inscripcionSeeder: Seeder = {

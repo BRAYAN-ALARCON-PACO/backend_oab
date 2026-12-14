@@ -74,10 +74,7 @@ export class OtorgaController {
 
   @Patch('registro')
   @Roles(NombreRol.ADMINISTRADOR)
-  actualizar(
-    @Query() clave: ClaveOtorgaDto,
-    @Body() dto: ActualizarOtorgaDto,
-  ) {
+  actualizar(@Query() clave: ClaveOtorgaDto, @Body() dto: ActualizarOtorgaDto) {
     return this.otorgaService.actualizar(clave, dto);
   }
 

@@ -99,9 +99,7 @@ export class DictaService {
     return registro;
   }
 
-  private claveWhere(
-    clave: ClaveDictaDto,
-  ): FindOptionsWhere<Dicta> {
+  private claveWhere(clave: ClaveDictaDto): FindOptionsWhere<Dicta> {
     return {
       idGrado: clave.idGrado,
       idParalelo: clave.idParalelo,

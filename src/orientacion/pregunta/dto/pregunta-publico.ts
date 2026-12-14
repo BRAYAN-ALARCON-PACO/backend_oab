@@ -15,7 +15,7 @@ export function preguntaPublico(pregunta: Pregunta) {
     activa: pregunta.activa,
     idDimension: pregunta.idDimension,
     ...(pregunta.dimension
-      ? { dimension: dimensionPublico(pregunta.dimension as Dimension) }
+      ? { dimension: dimensionPublico(pregunta.dimension) }
       : {}),
   };
 }

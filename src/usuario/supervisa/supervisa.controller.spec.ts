@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { TutorSupervisaGuard } from './guards/tutor-supervisa.guard';
 import { SupervisaController } from './supervisa.controller';
 import { SupervisaService } from './supervisa.service';
 
@@ -9,7 +10,10 @@ describe('SupervisaController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SupervisaController],
       providers: [{ provide: SupervisaService, useValue: {} }],
-    }).compile();
+    })
+      .overrideGuard(TutorSupervisaGuard)
+      .useValue({ canActivate: jest.fn(() => true) })
+      .compile();
 
     controller = module.get<SupervisaController>(SupervisaController);
   });

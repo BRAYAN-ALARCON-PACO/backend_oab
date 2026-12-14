@@ -26,10 +26,7 @@ export class NivelController {
   }
 
   @Patch(':id')
-  actualizar(
-    @Param('id', IdPipe) id: number,
-    @Body() dto: ActualizarNivelDto,
-  ) {
+  actualizar(@Param('id', IdPipe) id: number, @Body() dto: ActualizarNivelDto) {
     return this.nivelService.actualizar(id, dto);
   }
 }

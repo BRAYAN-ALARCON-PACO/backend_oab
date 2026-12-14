@@ -42,8 +42,7 @@ export class CrearCitacionDto {
 
   @IsOptional()
   @IsEnum(EstadoCitacion, {
-    message:
-      'El estado debe ser PROGRAMADA, ASISTIO, NO_ASISTIO o CANCELADO',
+    message: 'El estado debe ser PROGRAMADA, ASISTIO, NO_ASISTIO o CANCELADO',
   })
   estado?: EstadoCitacion;
 
@@ -90,8 +89,7 @@ export class ActualizarCitacionDto {
 
   @IsOptional()
   @IsEnum(EstadoCitacion, {
-    message:
-      'El estado debe ser PROGRAMADA, ASISTIO, NO_ASISTIO o CANCELADO',
+    message: 'El estado debe ser PROGRAMADA, ASISTIO, NO_ASISTIO o CANCELADO',
   })
   estado?: EstadoCitacion;
 }

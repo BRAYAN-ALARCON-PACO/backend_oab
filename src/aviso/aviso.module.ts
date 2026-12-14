@@ -4,6 +4,6 @@ import { AnuncioModule } from './anuncio/anuncio.module';
 import { NotificacionModule } from './notificacion/notificacion.module';
 
 @Module({
-  imports: [ComunicadoModule, AnuncioModule, NotificacionModule]
+  imports: [ComunicadoModule, AnuncioModule, NotificacionModule],
 })
 export class AvisoModule {}

@@ -91,11 +91,9 @@ export class ComunicadoService {
   async obtener(idComunicado: number, usuario?: UsuarioAutenticado) {
     const comunicado = await this.buscar(idComunicado);
     if (usuario) {
-      this.assertDocentePuedeGestionar(
-        comunicado.idUsuarioDocente,
-        usuario,
-        { lectura: true },
-      );
+      this.assertDocentePuedeGestionar(comunicado.idUsuarioDocente, usuario, {
+        lectura: true,
+      });
     }
     return comunicadoPublico(comunicado);
   }

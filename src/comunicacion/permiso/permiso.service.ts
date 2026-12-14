@@ -11,13 +11,11 @@ import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
 import { Tutor } from '../../usuario/tutor/entities/tutor.entity';
 import { ActualizarPermisoDto, CrearPermisoDto } from './dto/permiso.dto';
-import {
-  permisoPublico,
-  RELACIONES_PERMISO,
-} from './dto/permiso-publico';
+import { permisoPublico, RELACIONES_PERMISO } from './dto/permiso-publico';
 import { EstadoPermiso } from './enums/estado-permiso.enum';
 import { Permiso } from './entities/permiso.entity';
 
+/** @see Permiso — TODO: persistir estudiante/inscripción del permiso tras migración */
 @Injectable()
 export class PermisoService {
   constructor(

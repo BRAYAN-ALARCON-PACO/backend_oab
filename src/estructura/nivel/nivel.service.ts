@@ -75,7 +75,9 @@ export class NivelService {
     return nivel;
   }
 
-  private async assertAdministrador(idUsuarioAdministrador: number): Promise<void> {
+  private async assertAdministrador(
+    idUsuarioAdministrador: number,
+  ): Promise<void> {
     const existe = await this.administradorRepo.exist({
       where: { idUsuarioAdministrador },
     });

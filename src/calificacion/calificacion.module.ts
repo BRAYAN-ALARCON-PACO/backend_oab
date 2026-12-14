@@ -4,6 +4,6 @@ import { ActividadModule } from './actividad/actividad.module';
 import { EvaluacionModule } from './evaluacion/evaluacion.module';
 
 @Module({
-  imports: [CategoriaModule, ActividadModule, EvaluacionModule]
+  imports: [CategoriaModule, ActividadModule, EvaluacionModule],
 })
 export class CalificacionModule {}

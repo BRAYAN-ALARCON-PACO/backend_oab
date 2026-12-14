@@ -3,14 +3,19 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { IdPipe } from '../../common/pipes/id.pipe';
 import { ActualizarSupervisaDto, CrearSupervisaDto } from './dto/supervisa.dto';
+import { TutorSupervisaGuard } from './guards/tutor-supervisa.guard';
 import { SupervisaService } from './supervisa.service';
 
 @Controller('supervisa')
@@ -29,20 +34,41 @@ export class SupervisaController {
     return this.supervisaService.listar();
   }
 
+  @Get('mis-estudiantes')
+  @Roles(NombreRol.TUTOR)
+  @Header('Cache-Control', 'no-store')
+  misEstudiantes(@CurrentUser() usuario: UsuarioAutenticado) {
+    return this.supervisaService.estudiantesDeTutor(usuario.idUsuario);
+  }
+
+  @Get('estudiantes/:idEstudiante')
+  @Roles(NombreRol.TUTOR)
+  @UseGuards(TutorSupervisaGuard)
+  @Header('Cache-Control', 'no-store')
+  estudianteSupervisado(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Param('idEstudiante', IdPipe) idEstudiante: number,
+  ) {
+    return this.supervisaService.estudianteDeTutor(
+      usuario.idUsuario,
+      idEstudiante,
+    );
+  }
+
   @Get('estudiante/:idEstudiante')
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
   listarPorEstudiante(@Param('idEstudiante', IdPipe) idEstudiante: number) {
     return this.supervisaService.listarPorEstudiante(idEstudiante);
   }
 
   @Get('tutor/:idTutor')
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
   listarPorTutor(@Param('idTutor', IdPipe) idTutor: number) {
     return this.supervisaService.listarPorTutor(idTutor);
   }
 
   @Get('estudiante/:idEstudiante/tutor/:idTutor')
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
   obtener(
     @Param('idEstudiante', IdPipe) idEstudiante: number,
     @Param('idTutor', IdPipe) idTutor: number,

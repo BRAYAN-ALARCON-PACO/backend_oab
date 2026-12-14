@@ -7,9 +7,7 @@ import { InscripcionController } from './inscripcion.controller';
 import { InscripcionService } from './inscripcion.service';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Inscripcion, Estudiante, Paralelo]),
-  ],
+  imports: [TypeOrmModule.forFeature([Inscripcion, Estudiante, Paralelo])],
   controllers: [InscripcionController],
   providers: [InscripcionService],
   exports: [InscripcionService, TypeOrmModule],

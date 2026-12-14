@@ -26,14 +26,14 @@ export function observacionPublico(observacion: Observacion) {
     idMateria: observacion.idMateria,
     ...(observacion.estudiante?.usuario
       ? {
-          estudiante: perfilEstudiante(observacion.estudiante as Estudiante),
+          estudiante: perfilEstudiante(observacion.estudiante),
         }
       : {}),
     ...(observacion.docente?.usuario
-      ? { docente: perfilDocente(observacion.docente as Docente) }
+      ? { docente: perfilDocente(observacion.docente) }
       : {}),
     ...(observacion.materia
-      ? { materia: materiaPublico(observacion.materia as Materia) }
+      ? { materia: materiaPublico(observacion.materia) }
       : {}),
   };
 }

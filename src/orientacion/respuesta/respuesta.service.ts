@@ -92,10 +92,7 @@ export class RespuestaService {
 
   async obtener(idRespuesta: number, usuario: UsuarioAutenticado) {
     const respuesta = await this.buscar(idRespuesta);
-    this.assertPuedeConsultarEstudiante(
-      respuesta.idUsuarioEstudiante,
-      usuario,
-    );
+    this.assertPuedeConsultarEstudiante(respuesta.idUsuarioEstudiante, usuario);
     return respuestaPublico(respuesta);
   }
 

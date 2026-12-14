@@ -43,10 +43,7 @@ export class CrearCategoriaDto {
   @MaxLength(2000)
   descripcion: string | null;
 
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha: string;
 }
 
@@ -75,9 +72,6 @@ export class ActualizarCategoriaDto {
   descripcion?: string | null;
 
   @IsOptional()
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha?: string;
 }

@@ -10,10 +10,7 @@ import { Inscripcion } from '../../../inscripcion/entities/inscripcion.entity';
 import { Actividad } from '../../actividad/entities/actividad.entity';
 
 @Entity('evaluacion')
-@Unique('uq_evaluacion_inscripcion_actividad', [
-  'idInscripcion',
-  'idActividad',
-])
+@Unique('uq_evaluacion_inscripcion_actividad', ['idInscripcion', 'idActividad'])
 export class Evaluacion {
   @PrimaryGeneratedColumn({ name: 'id_evaluacion' })
   idEvaluacion: number;

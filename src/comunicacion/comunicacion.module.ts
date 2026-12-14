@@ -6,6 +6,12 @@ import { AlertaModule } from './alerta/alerta.module';
 import { CitacionModule } from './citacion/citacion.module';
 
 @Module({
-  imports: [AsistenciaModule, PermisoModule, ObservacionModule, AlertaModule, CitacionModule]
+  imports: [
+    AsistenciaModule,
+    PermisoModule,
+    ObservacionModule,
+    AlertaModule,
+    CitacionModule,
+  ],
 })
 export class ComunicacionModule {}

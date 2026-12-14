@@ -24,13 +24,13 @@ export function comunicadoPublico(comunicado: Comunicado) {
     idGrado: comunicado.idGrado,
     idParalelo: comunicado.idParalelo,
     ...(comunicado.docente?.usuario
-      ? { docente: perfilDocente(comunicado.docente as Docente) }
+      ? { docente: perfilDocente(comunicado.docente) }
       : {}),
     ...(comunicado.materia
-      ? { materia: materiaPublico(comunicado.materia as Materia) }
+      ? { materia: materiaPublico(comunicado.materia) }
       : {}),
     ...(comunicado.paralelo
-      ? { paralelo: paraleloPublico(comunicado.paralelo as Paralelo) }
+      ? { paralelo: paraleloPublico(comunicado.paralelo) }
       : {}),
   };
 }

@@ -1,10 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import {
-  IsDateString,
-  IsInt,
-  IsPositive,
-  Matches,
-} from 'class-validator';
+import { IsDateString, IsInt, IsPositive, Matches } from 'class-validator';
 
 const PATRON_HORA = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
@@ -43,10 +38,7 @@ export class CrearDictaDto {
   @IsPositive()
   idDia: number;
 
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha: string;
 
   @Transform(({ value }: { value: unknown }) => normalizarHora(value))

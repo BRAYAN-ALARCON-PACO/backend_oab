@@ -18,7 +18,7 @@ export function alertaPublico(alerta: Alerta) {
     motivo: alerta.motivo,
     idInscripcion: alerta.idInscripcion,
     ...(alerta.inscripcion
-      ? { inscripcion: inscripcionPublico(alerta.inscripcion as Inscripcion) }
+      ? { inscripcion: inscripcionPublico(alerta.inscripcion) }
       : {}),
   };
 }

@@ -40,10 +40,14 @@ export class InformeVocacional {
   @Column({ name: 'id_usuario_administrador', type: 'int', nullable: true })
   idUsuarioAdministrador: number | null;
 
-  @ManyToOne(() => Estudiante, (estudiante) => estudiante.informesVocacionales, {
-    nullable: false,
-    onDelete: 'RESTRICT',
-  })
+  @ManyToOne(
+    () => Estudiante,
+    (estudiante) => estudiante.informesVocacionales,
+    {
+      nullable: false,
+      onDelete: 'RESTRICT',
+    },
+  )
   @JoinColumn({ name: 'id_usuario_estudiante' })
   estudiante: Estudiante;
 

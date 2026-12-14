@@ -20,7 +20,8 @@ export const citacionSeeder: Seeder = {
       Citacion,
       {
         idInscripcion: idInsE2,
-        motivo: 'Citación automática por alerta roja — dato de prueba del seeder',
+        motivo:
+          'Citación automática por alerta roja — dato de prueba del seeder',
       },
       {
         objetivo: 'Reunión con tutor y estudiante por rendimiento académico',

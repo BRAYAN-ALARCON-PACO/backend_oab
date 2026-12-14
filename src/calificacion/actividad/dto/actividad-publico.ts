@@ -33,19 +33,19 @@ export function actividadPublico(actividad: Actividad) {
     idGrado: actividad.idGrado,
     idParalelo: actividad.idParalelo,
     ...(actividad.materia
-      ? { materia: materiaPublico(actividad.materia as Materia) }
+      ? { materia: materiaPublico(actividad.materia) }
       : {}),
     ...(actividad.docente?.usuario
-      ? { docente: perfilDocente(actividad.docente as Docente) }
+      ? { docente: perfilDocente(actividad.docente) }
       : {}),
     ...(actividad.trimestre
-      ? { trimestre: trimestrePublico(actividad.trimestre as Trimestre) }
+      ? { trimestre: trimestrePublico(actividad.trimestre) }
       : {}),
     ...(actividad.categoria
-      ? { categoria: categoriaPublico(actividad.categoria as Categoria) }
+      ? { categoria: categoriaPublico(actividad.categoria) }
       : {}),
     ...(actividad.paralelo
-      ? { paralelo: paraleloPublico(actividad.paralelo as Paralelo) }
+      ? { paralelo: paraleloPublico(actividad.paralelo) }
       : {}),
   };
 }

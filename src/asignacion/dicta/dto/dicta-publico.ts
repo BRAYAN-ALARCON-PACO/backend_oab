@@ -26,14 +26,12 @@ export function dictaPublico(registro: Dicta) {
     horaIni: registro.horaIni,
     horaFin: registro.horaFin,
     ...(registro.paralelo
-      ? { paralelo: paraleloPublico(registro.paralelo as Paralelo) }
+      ? { paralelo: paraleloPublico(registro.paralelo) }
       : {}),
     ...(registro.docente?.usuario
-      ? { docente: perfilDocente(registro.docente as Docente) }
+      ? { docente: perfilDocente(registro.docente) }
       : {}),
-    ...(registro.materia
-      ? { materia: materiaPublico(registro.materia as Materia) }
-      : {}),
-    ...(registro.dia ? { dia: diaPublico(registro.dia as Dia) } : {}),
+    ...(registro.materia ? { materia: materiaPublico(registro.materia) } : {}),
+    ...(registro.dia ? { dia: diaPublico(registro.dia) } : {}),
   };
 }

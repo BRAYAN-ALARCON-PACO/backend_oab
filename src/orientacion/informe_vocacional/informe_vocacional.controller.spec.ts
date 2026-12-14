@@ -11,7 +11,9 @@ describe('InformeVocacionalController', () => {
       providers: [{ provide: InformeVocacionalService, useValue: {} }],
     }).compile();
 
-    controller = module.get<InformeVocacionalController>(InformeVocacionalController);
+    controller = module.get<InformeVocacionalController>(
+      InformeVocacionalController,
+    );
   });
 
   it('should be defined', () => {

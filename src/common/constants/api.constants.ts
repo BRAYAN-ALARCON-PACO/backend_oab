@@ -11,8 +11,7 @@ export function rutaConPrefijoGlobal(segmento: string): string {
 
 /** Quita el prefijo global de un path HTTP para comparar con rutas de controller. */
 export function pathHttpSinPrefijoApi(pathConQuery: string): string {
-  const limpio =
-    pathConQuery.split('?')[0].replace(/\/+$/, '') || '/';
+  const limpio = pathConQuery.split('?')[0].replace(/\/+$/, '') || '/';
   const prefijo = `/${API_GLOBAL_PREFIX}`;
   if (limpio === prefijo) {
     return '/';

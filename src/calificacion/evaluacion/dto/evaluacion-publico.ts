@@ -22,13 +22,11 @@ export function evaluacionPublico(evaluacion: Evaluacion) {
     idActividad: evaluacion.idActividad,
     ...(evaluacion.inscripcion
       ? {
-          inscripcion: inscripcionPublico(
-            evaluacion.inscripcion as Inscripcion,
-          ),
+          inscripcion: inscripcionPublico(evaluacion.inscripcion),
         }
       : {}),
     ...(evaluacion.actividad
-      ? { actividad: actividadPublico(evaluacion.actividad as Actividad) }
+      ? { actividad: actividadPublico(evaluacion.actividad) }
       : {}),
   };
 }

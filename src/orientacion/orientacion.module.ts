@@ -10,6 +10,16 @@ import { AsociaModule } from './asocia/asocia.module';
 import { ApoyaModule } from './apoya/apoya.module';
 
 @Module({
-  imports: [TestModule, PreguntaModule, DimensionModule, RespuestaModule, CarreraModule, InformeVocacionalModule, OtorgaModule, AsociaModule, ApoyaModule]
+  imports: [
+    TestModule,
+    PreguntaModule,
+    DimensionModule,
+    RespuestaModule,
+    CarreraModule,
+    InformeVocacionalModule,
+    OtorgaModule,
+    AsociaModule,
+    ApoyaModule,
+  ],
 })
 export class OrientacionModule {}

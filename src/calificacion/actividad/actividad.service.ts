@@ -7,7 +7,10 @@ import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity'
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Categoria } from '../categoria/entities/categoria.entity';
 import { ActualizarActividadDto, CrearActividadDto } from './dto/actividad.dto';
-import { actividadPublico, RELACIONES_ACTIVIDAD } from './dto/actividad-publico';
+import {
+  actividadPublico,
+  RELACIONES_ACTIVIDAD,
+} from './dto/actividad-publico';
 import { Actividad } from './entities/actividad.entity';
 
 @Injectable()

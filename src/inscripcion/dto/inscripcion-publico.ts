@@ -19,14 +19,12 @@ export function inscripcionPublico(inscripcion: Inscripcion) {
     idParalelo: inscripcion.idParalelo,
     ...(inscripcion.estudiante?.usuario
       ? {
-          estudiante: perfilEstudiante(
-            inscripcion.estudiante as Estudiante,
-          ),
+          estudiante: perfilEstudiante(inscripcion.estudiante),
         }
       : {}),
     ...(inscripcion.paralelo
       ? {
-          paralelo: paraleloPublico(inscripcion.paralelo as Paralelo),
+          paralelo: paraleloPublico(inscripcion.paralelo),
         }
       : {}),
   };

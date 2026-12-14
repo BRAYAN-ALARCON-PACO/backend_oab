@@ -16,10 +16,10 @@ export function asesoraPublico(registro: Asesora) {
     idParalelo: registro.idParalelo,
     fecha: registro.fecha,
     ...(registro.docente?.usuario
-      ? { docente: perfilDocente(registro.docente as Docente) }
+      ? { docente: perfilDocente(registro.docente) }
       : {}),
     ...(registro.paralelo
-      ? { paralelo: paraleloPublico(registro.paralelo as Paralelo) }
+      ? { paralelo: paraleloPublico(registro.paralelo) }
       : {}),
   };
 }

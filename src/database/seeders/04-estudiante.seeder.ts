@@ -56,6 +56,12 @@ const PERFILES: Array<{
     direccion: 'Zona Villa Busch 15, Cochabamba',
     rude: 'RUDE-5A-00008',
   },
+  {
+    key: 'est.e9',
+    fecNaci: '2010-06-18',
+    direccion: 'Calle España 90, Cochabamba',
+    rude: 'RUDE-6A-00009',
+  },
 ];
 
 export const estudianteSeeder: Seeder = {

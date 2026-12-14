@@ -6,11 +6,17 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { EstadoPermiso } from '../permiso/enums/estado-permiso.enum';
 import { Permiso } from '../permiso/entities/permiso.entity';
-import { ActualizarAsistenciaDto, CrearAsistenciaDto } from './dto/asistencia.dto';
+import {
+  ActualizarAsistenciaDto,
+  CrearAsistenciaDto,
+} from './dto/asistencia.dto';
 import {
   asistenciaPublico,
   RELACIONES_ASISTENCIA,
@@ -29,6 +35,7 @@ export class AsistenciaService {
     private readonly permisoRepo: Repository<Permiso>,
     @InjectRepository(Supervisa)
     private readonly supervisaRepo: Repository<Supervisa>,
+    private readonly supervisaService: SupervisaService,
   ) {}
 
   async crear(dto: CrearAsistenciaDto) {
@@ -71,8 +78,17 @@ export class AsistenciaService {
     return registros.map((item) => asistenciaPublico(item));
   }
 
-  async listarPorEstudiante(idUsuarioEstudiante: number) {
+  async listarPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ) {
     await this.assertEstudiante(idUsuarioEstudiante);
+    if (usuario?.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
+    }
     return this.listarFiltrado({ idUsuarioEstudiante });
   }
 
@@ -80,8 +96,14 @@ export class AsistenciaService {
     return this.listarFiltrado({ fecha });
   }
 
-  async obtener(idAsistencia: number) {
+  async obtener(idAsistencia: number, usuario?: UsuarioAutenticado) {
     const asistencia = await this.buscar(idAsistencia);
+    if (usuario?.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        asistencia.idUsuarioEstudiante,
+      );
+    }
     return asistenciaPublico(asistencia);
   }
 
@@ -120,7 +142,7 @@ export class AsistenciaService {
       const idPermisoBody =
         dto.idPermiso !== undefined
           ? dto.idPermiso
-          : asistencia.idPermiso ?? undefined;
+          : (asistencia.idPermiso ?? undefined);
       asistencia.estado = estado;
       asistencia.idPermiso = await this.resolverIdPermiso(
         estado,

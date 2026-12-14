@@ -23,10 +23,7 @@ function urlPdfOpcional(value: unknown): unknown {
 }
 
 export class CrearInformeVocacionalDto {
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha: string;
 
   @Transform(({ value }: { value: unknown }) => texto(value))
@@ -55,10 +52,7 @@ export class CrearInformeVocacionalDto {
 
 export class ActualizarInformeVocacionalDto {
   @IsOptional()
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha?: string;
 
   @Transform(({ value }: { value: unknown }) => texto(value))

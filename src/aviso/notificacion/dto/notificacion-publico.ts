@@ -15,7 +15,7 @@ export function notificacionPublico(notificacion: Notificacion) {
     mensaje: notificacion.mensaje,
     idUsuario: notificacion.idUsuario,
     ...(notificacion.usuario
-      ? { usuario: usuarioPublico(notificacion.usuario as Usuario) }
+      ? { usuario: usuarioPublico(notificacion.usuario) }
       : {}),
   };
 }

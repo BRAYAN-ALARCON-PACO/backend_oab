@@ -10,11 +10,9 @@ import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { ActualizarCitacionDto, CrearCitacionDto } from './dto/citacion.dto';
-import {
-  citacionPublico,
-  RELACIONES_CITACION,
-} from './dto/citacion-publico';
+import { citacionPublico, RELACIONES_CITACION } from './dto/citacion-publico';
 import { Citacion } from './entities/citacion.entity';
 import { EstadoCitacion } from './enums/estado-citacion.enum';
 
@@ -27,6 +25,7 @@ export class CitacionService {
     private readonly inscripcionRepo: Repository<Inscripcion>,
     @InjectRepository(Docente)
     private readonly docenteRepo: Repository<Docente>,
+    private readonly supervisaService: SupervisaService,
   ) {}
 
   async crear(dto: CrearCitacionDto, usuario: UsuarioAutenticado) {
@@ -57,12 +56,23 @@ export class CitacionService {
     return registros.map((item) => citacionPublico(item));
   }
 
-  async listarPorInscripcion(idInscripcion: number) {
-    await this.assertInscripcion(idInscripcion);
+  async listarPorInscripcion(
+    idInscripcion: number,
+    usuario?: UsuarioAutenticado,
+  ) {
+    const inscripcion = await this.assertInscripcion(idInscripcion);
+    await this.assertLecturaPorEstudiante(
+      inscripcion.idUsuarioEstudiante,
+      usuario,
+    );
     return this.listarFiltrado({ idInscripcion });
   }
 
-  async listarPorEstudiante(idUsuarioEstudiante: number) {
+  async listarPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ) {
+    await this.assertLecturaPorEstudiante(idUsuarioEstudiante, usuario);
     const inscripciones = await this.inscripcionRepo.find({
       where: { idUsuarioEstudiante },
       select: ['idInscripcion'],
@@ -89,6 +99,11 @@ export class CitacionService {
       this.assertDocentePuedeGestionar(citacion.idUsuarioDocente, usuario, {
         lectura: true,
       });
+      const inscripcion = await this.assertInscripcion(citacion.idInscripcion);
+      await this.assertLecturaPorEstudiante(
+        inscripcion.idUsuarioEstudiante,
+        usuario,
+      );
     }
     return citacionPublico(citacion);
   }
@@ -172,6 +187,19 @@ export class CitacionService {
       );
     }
     return dto.idUsuarioDocente;
+  }
+
+  private async assertLecturaPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ): Promise<void> {
+    if (!usuario || usuario.rol !== NombreRol.TUTOR) {
+      return;
+    }
+    await this.supervisaService.assertTutorSupervisa(
+      usuario.idUsuario,
+      idUsuarioEstudiante,
+    );
   }
 
   private assertDocentePuedeGestionar(

@@ -21,11 +21,9 @@ export function anuncioPublico(anuncio: Anuncio) {
     idNivel: anuncio.idNivel,
     ...(anuncio.administrador?.usuario
       ? {
-          administrador: perfilAdministrador(
-            anuncio.administrador as Administrador,
-          ),
+          administrador: perfilAdministrador(anuncio.administrador),
         }
       : {}),
-    ...(anuncio.nivel ? { nivel: nivelResumen(anuncio.nivel as Nivel) } : {}),
+    ...(anuncio.nivel ? { nivel: nivelResumen(anuncio.nivel) } : {}),
   };
 }

@@ -139,9 +139,7 @@ async function truncateSeedTables(): Promise<void> {
     `ATENCIÓN: se vaciarán datos de seed en ${host} / base "${db}" (no se toca migrations)`,
   );
   const lista = SEED_TABLES.join(', ');
-  await dataSource.query(
-    `TRUNCATE TABLE ${lista} RESTART IDENTITY CASCADE`,
-  );
+  await dataSource.query(`TRUNCATE TABLE ${lista} RESTART IDENTITY CASCADE`);
 }
 
 async function printTableCounts(): Promise<void> {
@@ -174,9 +172,7 @@ async function run(): Promise<void> {
         } catch (error) {
           const mensaje =
             error instanceof Error ? error.message : String(error);
-          throw new Error(
-            `Falló ${seeder.name}: ${mensaje}`,
-          );
+          throw new Error(`Falló ${seeder.name}: ${mensaje}`);
         }
       }
     });

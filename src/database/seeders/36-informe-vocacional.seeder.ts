@@ -35,7 +35,10 @@ export const informeVocacionalSeeder: Seeder = {
     await findOrCreate(
       manager,
       InformeVocacional,
-      { idUsuarioEstudiante: idE4, estado: EstadoInformeVocacional.EN_REVISION },
+      {
+        idUsuarioEstudiante: idE4,
+        estado: EstadoInformeVocacional.EN_REVISION,
+      },
       {
         fecha: FECHAS.informeE4,
         estado: EstadoInformeVocacional.EN_REVISION,

@@ -5,7 +5,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, In, Repository } from 'typeorm';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { ActualizarAlertaDto, CrearAlertaDto } from './dto/alerta.dto';
 import { alertaPublico, RELACIONES_ALERTA } from './dto/alerta-publico';
 import { Alerta } from './entities/alerta.entity';
@@ -16,7 +19,10 @@ export class AlertaService {
     private readonly alertaRepo: Repository<Alerta>,
     @InjectRepository(Inscripcion)
     private readonly inscripcionRepo: Repository<Inscripcion>,
+    private readonly supervisaService: SupervisaService,
   ) {}
+
+  private readonly mensajeRecursoNoEncontrado = 'Recurso no encontrado';
 
   async crear(dto: CrearAlertaDto) {
     await this.assertInscripcionActiva(dto.idInscripcion);
@@ -41,12 +47,23 @@ export class AlertaService {
     return alertas.map((item) => alertaPublico(item));
   }
 
-  async listarPorInscripcion(idInscripcion: number) {
-    await this.assertInscripcion(idInscripcion);
+  async listarPorInscripcion(
+    idInscripcion: number,
+    usuario?: UsuarioAutenticado,
+  ) {
+    const inscripcion = await this.assertInscripcion(idInscripcion);
+    await this.assertLecturaPorEstudiante(
+      inscripcion.idUsuarioEstudiante,
+      usuario,
+    );
     return this.listarFiltrado({ idInscripcion });
   }
 
-  async listarPorEstudiante(idUsuarioEstudiante: number) {
+  async listarPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ) {
+    await this.assertLecturaPorEstudiante(idUsuarioEstudiante, usuario);
     const inscripciones = await this.inscripcionRepo.find({
       where: { idUsuarioEstudiante },
       select: ['idInscripcion'],
@@ -69,8 +86,15 @@ export class AlertaService {
     return this.listarFiltrado({ nivel });
   }
 
-  async obtener(idAlerta: number) {
+  async obtener(idAlerta: number, usuario?: UsuarioAutenticado) {
     const alerta = await this.buscar(idAlerta);
+    if (usuario) {
+      const inscripcion = await this.assertInscripcion(alerta.idInscripcion);
+      await this.assertLecturaPorEstudiante(
+        inscripcion.idUsuarioEstudiante,
+        usuario,
+      );
+    }
     return alertaPublico(alerta);
   }
 
@@ -125,6 +149,27 @@ export class AlertaService {
       throw new NotFoundException('Alerta no encontrada');
     }
     return alerta;
+  }
+
+  private async assertLecturaPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ): Promise<void> {
+    if (!usuario) {
+      return;
+    }
+    if (usuario.rol === NombreRol.ESTUDIANTE) {
+      if (usuario.idUsuario !== idUsuarioEstudiante) {
+        throw new NotFoundException(this.mensajeRecursoNoEncontrado);
+      }
+      return;
+    }
+    if (usuario.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
+    }
   }
 
   private async assertInscripcion(idInscripcion: number): Promise<Inscripcion> {

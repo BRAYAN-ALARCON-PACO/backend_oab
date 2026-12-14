@@ -1,25 +1,63 @@
+import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Alerta } from './entities/alerta.entity';
 import { AlertaService } from './alerta.service';
 
-describe('AlertaService', () => {
+describe('AlertaService (acceso lectura)', () => {
   let service: AlertaService;
+  let supervisaService: { assertTutorSupervisa: jest.Mock };
+
+  const inscripcionRepo = {
+    findOne: jest.fn(),
+    find: jest.fn().mockResolvedValue([{ idInscripcion: 10 }]),
+  };
+  const alertaRepo = {
+    find: jest.fn().mockResolvedValue([]),
+    findOne: jest.fn(),
+  };
 
   beforeEach(async () => {
+    supervisaService = { assertTutorSupervisa: jest.fn() };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AlertaService,
-        { provide: getRepositoryToken(Alerta), useValue: {} },
-        { provide: getRepositoryToken(Inscripcion), useValue: {} },
+        { provide: getRepositoryToken(Alerta), useValue: alertaRepo },
+        { provide: getRepositoryToken(Inscripcion), useValue: inscripcionRepo },
+        { provide: SupervisaService, useValue: supervisaService },
       ],
     }).compile();
 
     service = module.get<AlertaService>(AlertaService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('estudiante solo consulta su propio idUsuarioEstudiante', async () => {
+    const estudiante = { idUsuario: 50, rol: NombreRol.ESTUDIANTE };
+
+    await service.listarPorEstudiante(50, estudiante);
+    expect(alertaRepo.find).toHaveBeenCalled();
+  });
+
+  it('estudiante ajeno recibe NotFoundException', async () => {
+    const estudiante = { idUsuario: 50, rol: NombreRol.ESTUDIANTE };
+
+    await expect(service.listarPorEstudiante(99, estudiante)).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
+  it('tutor ajeno recibe NotFoundException vía supervisa', async () => {
+    const tutor = { idUsuario: 8, rol: NombreRol.TUTOR };
+    supervisaService.assertTutorSupervisa.mockRejectedValue(
+      new NotFoundException('Estudiante no encontrado'),
+    );
+
+    await expect(service.listarPorEstudiante(99, tutor)).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

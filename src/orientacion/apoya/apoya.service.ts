@@ -126,7 +126,9 @@ export class ApoyaService {
     return registro;
   }
 
-  private async assertDimensionHexaco(idDimensionHexaco: number): Promise<void> {
+  private async assertDimensionHexaco(
+    idDimensionHexaco: number,
+  ): Promise<void> {
     await this.assertDimensionDeTipo(
       idDimensionHexaco,
       TIPO_TEST_HEXACO,
@@ -134,7 +136,9 @@ export class ApoyaService {
     );
   }
 
-  private async assertDimensionRiasec(idDimensionRiasec: number): Promise<void> {
+  private async assertDimensionRiasec(
+    idDimensionRiasec: number,
+  ): Promise<void> {
     await this.assertDimensionDeTipo(
       idDimensionRiasec,
       TIPO_TEST_RIASEC,

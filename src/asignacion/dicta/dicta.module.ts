@@ -9,9 +9,7 @@ import { DictaController } from './dicta.controller';
 import { DictaService } from './dicta.service';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Dicta, Paralelo, Docente, Materia, Dia]),
-  ],
+  imports: [TypeOrmModule.forFeature([Dicta, Paralelo, Docente, Materia, Dia])],
   controllers: [DictaController],
   providers: [DictaService],
   exports: [DictaService, TypeOrmModule],

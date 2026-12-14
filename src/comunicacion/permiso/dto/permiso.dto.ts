@@ -39,7 +39,10 @@ export class CrearPermisoDto {
   )
   fechaInicio: string;
 
-  @IsDateString({}, { message: 'La fecha de fin debe tener formato YYYY-MM-DD' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de fin debe tener formato YYYY-MM-DD' },
+  )
   fechaFin: string;
 
   @IsOptional()
@@ -72,7 +75,10 @@ export class ActualizarPermisoDto {
   fechaInicio?: string;
 
   @IsOptional()
-  @IsDateString({}, { message: 'La fecha de fin debe tener formato YYYY-MM-DD' })
+  @IsDateString(
+    {},
+    { message: 'La fecha de fin debe tener formato YYYY-MM-DD' },
+  )
   fechaFin?: string;
 
   @IsOptional()

@@ -1,9 +1,4 @@
-import {
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from 'typeorm';
+import { Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { Materia } from '../../../estructura/materia/entities/materia.entity';
 import { Paralelo } from '../../../estructura/paralelo/entities/paralelo.entity';
 import { Docente } from '../../../usuario/docente/entities/docente.entity';

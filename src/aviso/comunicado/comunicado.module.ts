@@ -10,13 +10,7 @@ import { Comunicado } from './entities/comunicado.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      Comunicado,
-      Docente,
-      Materia,
-      Paralelo,
-      Dicta,
-    ]),
+    TypeOrmModule.forFeature([Comunicado, Docente, Materia, Paralelo, Dicta]),
   ],
   controllers: [ComunicadoController],
   providers: [ComunicadoService],

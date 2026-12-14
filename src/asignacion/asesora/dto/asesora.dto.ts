@@ -17,10 +17,7 @@ export class CrearAsesoraDto {
   @IsPositive()
   idParalelo: number;
 
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha: string;
 }
 

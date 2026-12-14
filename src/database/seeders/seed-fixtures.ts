@@ -189,6 +189,16 @@ export const USUARIOS: UsuarioSeedDef[] = [
     cambioPswd: false,
   },
   {
+    key: 'est.e9',
+    username: 'est.e9',
+    ci: '3000009',
+    nombre: 'Bruno',
+    paterno: 'López',
+    materno: 'Soto',
+    rol: NombreRol.ESTUDIANTE,
+    cambioPswd: false,
+  },
+  {
     key: 'tut.1',
     username: 'tut.1',
     ci: '4000001',
@@ -300,4 +310,8 @@ export const CATEGORIAS = [
   },
 ] as const;
 
-export const MATERIAS_CON_NOTAS = ['matematica', 'lenguaje', 'ciencias-nat'] as const;
+export const MATERIAS_CON_NOTAS = [
+  'matematica',
+  'lenguaje',
+  'ciencias-nat',
+] as const;

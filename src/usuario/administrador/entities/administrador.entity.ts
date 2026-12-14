@@ -34,9 +34,6 @@ export class Administrador {
   @OneToMany(() => Anuncio, (anuncio) => anuncio.administrador)
   anuncios: Anuncio[];
 
-  @OneToMany(
-    () => InformeVocacional,
-    (informe) => informe.administrador,
-  )
+  @OneToMany(() => InformeVocacional, (informe) => informe.administrador)
   informesVocacionales: InformeVocacional[];
 }

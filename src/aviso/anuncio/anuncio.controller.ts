@@ -64,7 +64,10 @@ export class AnuncioController {
 
   @Patch(':id')
   @Roles(NombreRol.ADMINISTRADOR)
-  actualizar(@Param('id', IdPipe) id: number, @Body() dto: ActualizarAnuncioDto) {
+  actualizar(
+    @Param('id', IdPipe) id: number,
+    @Body() dto: ActualizarAnuncioDto,
+  ) {
     return this.anuncioService.actualizar(id, dto);
   }
 

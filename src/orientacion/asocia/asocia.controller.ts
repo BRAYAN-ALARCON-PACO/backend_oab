@@ -74,10 +74,7 @@ export class AsociaController {
 
   @Patch('registro')
   @Roles(NombreRol.ADMINISTRADOR)
-  actualizar(
-    @Query() clave: ClaveAsociaDto,
-    @Body() dto: ActualizarAsociaDto,
-  ) {
+  actualizar(@Query() clave: ClaveAsociaDto, @Body() dto: ActualizarAsociaDto) {
     return this.asociaService.actualizar(clave, dto);
   }
 

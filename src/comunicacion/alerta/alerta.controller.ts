@@ -9,7 +9,9 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { FechaPipe } from '../../common/pipes/fecha.pipe';
 import { IdPipe } from '../../common/pipes/id.pipe';
@@ -43,8 +45,11 @@ export class AlertaController {
 
   @Get('inscripcion/:idInscripcion')
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
-  listarPorInscripcion(@Param('idInscripcion', IdPipe) idInscripcion: number) {
-    return this.alertaService.listarPorInscripcion(idInscripcion);
+  listarPorInscripcion(
+    @Param('idInscripcion', IdPipe) idInscripcion: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+  ) {
+    return this.alertaService.listarPorInscripcion(idInscripcion, usuario);
   }
 
   @Get('estudiante/:idUsuarioEstudiante')
@@ -56,8 +61,9 @@ export class AlertaController {
   )
   listarPorEstudiante(
     @Param('idUsuarioEstudiante', IdPipe) idUsuarioEstudiante: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.alertaService.listarPorEstudiante(idUsuarioEstudiante);
+    return this.alertaService.listarPorEstudiante(idUsuarioEstudiante, usuario);
   }
 
   @Get(':id')
@@ -67,8 +73,11 @@ export class AlertaController {
     NombreRol.TUTOR,
     NombreRol.ESTUDIANTE,
   )
-  obtener(@Param('id', IdPipe) id: number) {
-    return this.alertaService.obtener(id);
+  obtener(
+    @Param('id', IdPipe) id: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+  ) {
+    return this.alertaService.obtener(id, usuario);
   }
 
   @Patch(':id')

@@ -19,9 +19,7 @@ export class DiaService {
   async crear(dto: CrearDiaDto) {
     const nombre = dto.nombre.trim();
     await this.assertNombreDisponible(nombre);
-    const guardado = await this.diaRepo.save(
-      this.diaRepo.create({ nombre }),
-    );
+    const guardado = await this.diaRepo.save(this.diaRepo.create({ nombre }));
     return this.obtener(guardado.idDia);
   }
 

@@ -49,10 +49,7 @@ export class CrearActividadDto {
   @Max(100)
   pesoPorcentaje: number;
 
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha: string;
 
   @Type(() => Number)
@@ -115,10 +112,7 @@ export class ActualizarActividadDto {
   pesoPorcentaje?: number;
 
   @IsOptional()
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha?: string;
 
   @IsOptional()

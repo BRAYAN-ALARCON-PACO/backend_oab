@@ -84,10 +84,7 @@ export class NotificacionService {
     return notificacionPublico(notificacion);
   }
 
-  async actualizar(
-    idNotificacion: number,
-    dto: ActualizarNotificacionDto,
-  ) {
+  async actualizar(idNotificacion: number, dto: ActualizarNotificacionDto) {
     const notificacion = await this.notificacionRepo.findOne({
       where: { idNotificacion },
     });
@@ -109,9 +106,7 @@ export class NotificacionService {
     }
 
     await this.notificacionRepo.save(notificacion);
-    return notificacionPublico(
-      await this.buscar(idNotificacion),
-    );
+    return notificacionPublico(await this.buscar(idNotificacion));
   }
 
   async eliminar(idNotificacion: number, usuario: UsuarioAutenticado) {

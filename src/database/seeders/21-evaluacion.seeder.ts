@@ -1,13 +1,16 @@
 import { Evaluacion } from '../../calificacion/evaluacion/entities/evaluacion.entity';
 import { Actividad } from '../../calificacion/actividad/entities/actividad.entity';
 import { findOrCreate } from './find-or-create';
-import {
-  CATEGORIAS,
-  MATERIAS_CON_NOTAS,
-} from './seed-fixtures';
+import { CATEGORIAS, MATERIAS_CON_NOTAS } from './seed-fixtures';
 import { Seeder } from './seeder.interface';
 
-const ESTUDIANTES_6A = ['est.e1', 'est.e2', 'est.e3', 'est.e4', 'est.e5'] as const;
+const ESTUDIANTES_6A = [
+  'est.e1',
+  'est.e2',
+  'est.e3',
+  'est.e4',
+  'est.e5',
+] as const;
 const ESTUDIANTES_5A = ['est.e6', 'est.e7', 'est.e8'] as const;
 const TRIMESTRES = [1, 2, 3] as const;
 

@@ -15,10 +15,8 @@ export function otorgaPublico(registro: Otorga) {
     idMateria: registro.idMateria,
     peso: registro.peso,
     ...(registro.dimension
-      ? { dimension: dimensionPublico(registro.dimension as Dimension) }
+      ? { dimension: dimensionPublico(registro.dimension) }
       : {}),
-    ...(registro.materia
-      ? { materia: materiaPublico(registro.materia as Materia) }
-      : {}),
+    ...(registro.materia ? { materia: materiaPublico(registro.materia) } : {}),
   };
 }

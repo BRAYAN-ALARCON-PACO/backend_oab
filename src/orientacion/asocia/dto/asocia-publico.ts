@@ -15,10 +15,8 @@ export function asociaPublico(registro: Asocia) {
     idCarrera: registro.idCarrera,
     peso: registro.peso,
     ...(registro.dimension
-      ? { dimension: dimensionPublico(registro.dimension as Dimension) }
+      ? { dimension: dimensionPublico(registro.dimension) }
       : {}),
-    ...(registro.carrera
-      ? { carrera: carreraPublico(registro.carrera as Carrera) }
-      : {}),
+    ...(registro.carrera ? { carrera: carreraPublico(registro.carrera) } : {}),
   };
 }

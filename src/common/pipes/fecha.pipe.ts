@@ -1,6 +1,9 @@
 import { BadRequestException, PipeTransform } from '@nestjs/common';
 
-export class FechaPipe implements PipeTransform<string | undefined, string | undefined> {
+export class FechaPipe implements PipeTransform<
+  string | undefined,
+  string | undefined
+> {
   transform(value?: string): string | undefined {
     if (value === undefined || value === '') {
       return undefined;

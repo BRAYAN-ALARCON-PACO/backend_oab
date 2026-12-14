@@ -41,36 +41,35 @@ export class CitacionController {
 
   @Get('inscripcion/:idInscripcion')
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
-  listarPorInscripcion(@Param('idInscripcion', IdPipe) idInscripcion: number) {
-    return this.citacionService.listarPorInscripcion(idInscripcion);
+  listarPorInscripcion(
+    @Param('idInscripcion', IdPipe) idInscripcion: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+  ) {
+    return this.citacionService.listarPorInscripcion(idInscripcion, usuario);
   }
 
   @Get('estudiante/:idUsuarioEstudiante')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
   listarPorEstudiante(
     @Param('idUsuarioEstudiante', IdPipe) idUsuarioEstudiante: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.citacionService.listarPorEstudiante(idUsuarioEstudiante);
+    return this.citacionService.listarPorEstudiante(
+      idUsuarioEstudiante,
+      usuario,
+    );
   }
 
   @Get('docente/:idUsuarioDocente')
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
-  listarPorDocente(@Param('idUsuarioDocente', IdPipe) idUsuarioDocente: number) {
+  listarPorDocente(
+    @Param('idUsuarioDocente', IdPipe) idUsuarioDocente: number,
+  ) {
     return this.citacionService.listarPorDocente(idUsuarioDocente);
   }
 
   @Get(':id')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
+  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
   obtener(
     @Param('id', IdPipe) id: number,
     @CurrentUser() usuario: UsuarioAutenticado,

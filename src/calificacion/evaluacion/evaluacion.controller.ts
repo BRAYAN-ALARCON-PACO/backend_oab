@@ -32,9 +32,7 @@ export class EvaluacionController {
   }
 
   @Get('inscripcion/:idInscripcion')
-  listarPorInscripcion(
-    @Param('idInscripcion', IdPipe) idInscripcion: number,
-  ) {
+  listarPorInscripcion(@Param('idInscripcion', IdPipe) idInscripcion: number) {
     return this.evaluacionService.listarPorInscripcion(idInscripcion);
   }
 

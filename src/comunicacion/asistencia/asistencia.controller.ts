@@ -8,11 +8,16 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { FechaPipe } from '../../common/pipes/fecha.pipe';
 import { IdPipe } from '../../common/pipes/id.pipe';
-import { ActualizarAsistenciaDto, CrearAsistenciaDto } from './dto/asistencia.dto';
+import {
+  ActualizarAsistenciaDto,
+  CrearAsistenciaDto,
+} from './dto/asistencia.dto';
 import { AsistenciaService } from './asistencia.service';
 
 @Controller('asistencia')
@@ -38,14 +43,21 @@ export class AsistenciaController {
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
   listarPorEstudiante(
     @Param('idUsuarioEstudiante', IdPipe) idUsuarioEstudiante: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.asistenciaService.listarPorEstudiante(idUsuarioEstudiante);
+    return this.asistenciaService.listarPorEstudiante(
+      idUsuarioEstudiante,
+      usuario,
+    );
   }
 
   @Get(':id')
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
-  obtener(@Param('id', IdPipe) id: number) {
-    return this.asistenciaService.obtener(id);
+  obtener(
+    @Param('id', IdPipe) id: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+  ) {
+    return this.asistenciaService.obtener(id, usuario);
   }
 
   @Patch(':id')

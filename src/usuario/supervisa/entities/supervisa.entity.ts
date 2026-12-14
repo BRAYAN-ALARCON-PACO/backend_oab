@@ -1,10 +1,4 @@
-import {
-  Column,
-  Entity,
-  JoinColumn,
-  ManyToOne,
-  PrimaryColumn,
-} from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { Estudiante } from '../../estudiante/entities/estudiante.entity';
 import { Tutor } from '../../tutor/entities/tutor.entity';
 

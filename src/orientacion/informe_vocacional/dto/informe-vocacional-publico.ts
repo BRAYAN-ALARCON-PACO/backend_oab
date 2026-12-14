@@ -23,14 +23,12 @@ export function informeVocacionalPublico(informe: InformeVocacional) {
     idUsuarioAdministrador: informe.idUsuarioAdministrador,
     ...(informe.estudiante?.usuario
       ? {
-          estudiante: perfilEstudiante(informe.estudiante as Estudiante),
+          estudiante: perfilEstudiante(informe.estudiante),
         }
       : {}),
     ...(informe.administrador?.usuario
       ? {
-          administrador: perfilAdministrador(
-            informe.administrador as Administrador,
-          ),
+          administrador: perfilAdministrador(informe.administrador),
         }
       : {}),
   };

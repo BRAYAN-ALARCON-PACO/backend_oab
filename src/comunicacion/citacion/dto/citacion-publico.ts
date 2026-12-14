@@ -24,11 +24,11 @@ export function citacionPublico(citacion: Citacion) {
     idUsuarioDocente: citacion.idUsuarioDocente,
     ...(citacion.inscripcion
       ? {
-          inscripcion: inscripcionPublico(citacion.inscripcion as Inscripcion),
+          inscripcion: inscripcionPublico(citacion.inscripcion),
         }
       : {}),
     ...(citacion.docente?.usuario
-      ? { docente: perfilDocente(citacion.docente as Docente) }
+      ? { docente: perfilDocente(citacion.docente) }
       : {}),
   };
 }

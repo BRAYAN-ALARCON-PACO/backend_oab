@@ -12,6 +12,6 @@ export function paraleloPublico(paralelo: Paralelo) {
     idParalelo: paralelo.idParalelo,
     nombre: paralelo.nombre,
     descripcion: paralelo.descripcion,
-    ...(paralelo.grado ? { grado: gradoPublico(paralelo.grado as Grado) } : {}),
+    ...(paralelo.grado ? { grado: gradoPublico(paralelo.grado) } : {}),
   };
 }

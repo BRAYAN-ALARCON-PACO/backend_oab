@@ -11,6 +11,11 @@ import { Administrador } from '../../../usuario/administrador/entities/administr
 import { Tutor } from '../../../usuario/tutor/entities/tutor.entity';
 import { EstadoPermiso } from '../enums/estado-permiso.enum';
 
+/**
+ * TODO(seguridad-datos): vincular permiso con `idUsuarioEstudiante` o `idInscripcion`
+ * vía migración y actualizar asistencia/seeders (17-permiso, 18-asistencia) para
+ * validar titularidad sin inferir solo por tutor en supervisa.
+ */
 @Entity('permiso')
 export class Permiso {
   @PrimaryGeneratedColumn({ name: 'id_permiso' })

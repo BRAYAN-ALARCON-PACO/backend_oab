@@ -14,16 +14,12 @@ export function apoyaPublico(registro: Apoya) {
     peso: registro.peso,
     ...(registro.dimensionHexaco
       ? {
-          dimensionHexaco: dimensionPublico(
-            registro.dimensionHexaco as Dimension,
-          ),
+          dimensionHexaco: dimensionPublico(registro.dimensionHexaco),
         }
       : {}),
     ...(registro.dimensionRiasec
       ? {
-          dimensionRiasec: dimensionPublico(
-            registro.dimensionRiasec as Dimension,
-          ),
+          dimensionRiasec: dimensionPublico(registro.dimensionRiasec),
         }
       : {}),
   };

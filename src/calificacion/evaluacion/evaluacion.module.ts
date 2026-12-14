@@ -7,9 +7,7 @@ import { EvaluacionController } from './evaluacion.controller';
 import { EvaluacionService } from './evaluacion.service';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Evaluacion, Inscripcion, Actividad]),
-  ],
+  imports: [TypeOrmModule.forFeature([Evaluacion, Inscripcion, Actividad])],
   controllers: [EvaluacionController],
   providers: [EvaluacionService],
   exports: [EvaluacionService, TypeOrmModule],

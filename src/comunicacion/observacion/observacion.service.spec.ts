@@ -4,6 +4,7 @@ import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { Materia } from '../../estructura/materia/entities/materia.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Observacion } from './entities/observacion.entity';
 import { ObservacionService } from './observacion.service';
 
@@ -19,6 +20,7 @@ describe('ObservacionService', () => {
         { provide: getRepositoryToken(Docente), useValue: {} },
         { provide: getRepositoryToken(Materia), useValue: {} },
         { provide: getRepositoryToken(Dicta), useValue: {} },
+        { provide: SupervisaService, useValue: { assertTutorSupervisa: jest.fn() } },
       ],
     }).compile();
 

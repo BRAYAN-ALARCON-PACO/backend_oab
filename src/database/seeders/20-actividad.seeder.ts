@@ -2,10 +2,7 @@ import { Actividad } from '../../calificacion/actividad/entities/actividad.entit
 import { PrioridadActividad } from '../../calificacion/actividad/enums/prioridad-actividad.enum';
 import { findOrCreate } from './find-or-create';
 import { fechaActividadTrimestre } from './fechas';
-import {
-  CATEGORIAS,
-  MATERIAS_CON_NOTAS,
-} from './seed-fixtures';
+import { CATEGORIAS, MATERIAS_CON_NOTAS } from './seed-fixtures';
 import { Seeder } from './seeder.interface';
 
 const DOCENTE_POR_MATERIA: Record<string, string> = {

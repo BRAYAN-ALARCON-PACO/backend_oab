@@ -21,11 +21,11 @@ export function asistenciaPublico(asistencia: Asistencia) {
     idPermiso: asistencia.idPermiso,
     ...(asistencia.estudiante?.usuario
       ? {
-          estudiante: perfilEstudiante(asistencia.estudiante as Estudiante),
+          estudiante: perfilEstudiante(asistencia.estudiante),
         }
       : {}),
     ...(asistencia.permiso
-      ? { permiso: permisoPublico(asistencia.permiso as Permiso) }
+      ? { permiso: permisoPublico(asistencia.permiso) }
       : {}),
   };
 }

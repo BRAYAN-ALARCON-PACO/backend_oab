@@ -1,10 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { mkdir } from 'fs/promises';
 import { join } from 'path';
-import {
-  IMAGENES_DIR_RELATIVO,
-  IMAGENES_URL_PREFIX,
-} from './imagen.constants';
+import { IMAGENES_DIR_RELATIVO, IMAGENES_URL_PREFIX } from './imagen.constants';
 
 @Injectable()
 export class ImagenService implements OnModuleInit {

@@ -23,7 +23,9 @@ export class CrearAsistenciaDto {
   @Min(1)
   idUsuarioEstudiante: number;
 
-  @ValidateIf((dto: CrearAsistenciaDto) => dto.estado === EstadoAsistencia.PERMISO)
+  @ValidateIf(
+    (dto: CrearAsistenciaDto) => dto.estado === EstadoAsistencia.PERMISO,
+  )
   @Type(() => Number)
   @IsInt({ message: 'El permiso debe ser un identificador entero' })
   @Min(1, { message: 'Debe indicar el permiso cuando el estado es PERMISO' })

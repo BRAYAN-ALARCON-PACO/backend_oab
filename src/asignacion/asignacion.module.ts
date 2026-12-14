@@ -4,6 +4,6 @@ import { DictaModule } from './dicta/dicta.module';
 import { AsesoraModule } from './asesora/asesora.module';
 
 @Module({
-  imports: [DiaModule, DictaModule, AsesoraModule]
+  imports: [DiaModule, DictaModule, AsesoraModule],
 })
 export class AsignacionModule {}

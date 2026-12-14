@@ -46,8 +46,12 @@ export class ObservacionController {
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE, NombreRol.TUTOR)
   listarPorEstudiante(
     @Param('idUsuarioEstudiante', IdPipe) idUsuarioEstudiante: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.observacionService.listarPorEstudiante(idUsuarioEstudiante);
+    return this.observacionService.listarPorEstudiante(
+      idUsuarioEstudiante,
+      usuario,
+    );
   }
 
   @Get('docente/:idUsuarioDocente')

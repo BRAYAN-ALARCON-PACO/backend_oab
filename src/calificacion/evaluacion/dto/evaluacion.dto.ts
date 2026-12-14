@@ -10,10 +10,7 @@ import {
 
 export class CrearEvaluacionDto {
   @Type(() => Number)
-  @IsNumber(
-    { maxDecimalPlaces: 2 },
-    { message: 'La nota debe ser un número' },
-  )
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: 'La nota debe ser un número' })
   @Min(0, { message: 'La nota no puede ser negativa' })
   @Max(9999.99)
   nota: number;

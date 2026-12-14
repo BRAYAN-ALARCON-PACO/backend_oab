@@ -8,10 +8,7 @@ import {
 } from 'class-validator';
 
 export class CrearInscripcionDto {
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha: string;
 
   @IsOptional()
@@ -36,10 +33,7 @@ export class CrearInscripcionDto {
 
 export class ActualizarInscripcionDto {
   @IsOptional()
-  @IsDateString(
-    {},
-    { message: 'La fecha debe tener formato YYYY-MM-DD' },
-  )
+  @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha?: string;
 
   @IsOptional()

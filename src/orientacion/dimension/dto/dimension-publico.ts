@@ -13,6 +13,6 @@ export function dimensionPublico(dimension: Dimension) {
     codigo: dimension.codigo,
     nombre: dimension.nombre,
     idTest: dimension.idTest,
-    ...(dimension.test ? { test: testPublico(dimension.test as Test) } : {}),
+    ...(dimension.test ? { test: testPublico(dimension.test) } : {}),
   };
 }

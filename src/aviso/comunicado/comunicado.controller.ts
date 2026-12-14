@@ -69,7 +69,9 @@ export class ComunicadoController {
 
   @Get('docente/:idUsuarioDocente')
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
-  listarPorDocente(@Param('idUsuarioDocente', IdPipe) idUsuarioDocente: number) {
+  listarPorDocente(
+    @Param('idUsuarioDocente', IdPipe) idUsuarioDocente: number,
+  ) {
     return this.comunicadoService.listarPorDocente(idUsuarioDocente);
   }
 

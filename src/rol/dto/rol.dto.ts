@@ -9,7 +9,6 @@ import {
 } from 'class-validator';
 
 export class CrearRolDto {
-
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )

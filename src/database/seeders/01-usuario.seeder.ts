@@ -9,8 +9,7 @@ import { Seeder } from './seeder.interface';
 export const usuarioSeeder: Seeder = {
   name: '01-usuario.seeder.ts',
   async run(manager, ctx) {
-    const plain =
-      process.env.SEED_PASSWORD?.trim() || SEED_PASSWORD_DEFAULT;
+    const plain = process.env.SEED_PASSWORD?.trim() || SEED_PASSWORD_DEFAULT;
     const passwordHash = await bcrypt.hash(plain, BCRYPT_ROUNDS);
 
     for (const def of USUARIOS) {

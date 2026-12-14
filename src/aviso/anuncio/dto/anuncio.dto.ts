@@ -14,9 +14,7 @@ import { rutaConPrefijoGlobal } from '../../../common/constants/api.constants';
 import { IMAGENES_URL_PREFIX } from '../../../imagen/imagen.constants';
 
 const PATRON_HORA = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
-const PATRON_URL_IMAGEN = new RegExp(
-  `^${IMAGENES_URL_PREFIX}/[\\w.-]+$`,
-);
+const PATRON_URL_IMAGEN = new RegExp(`^${IMAGENES_URL_PREFIX}/[\\w.-]+$`);
 
 function texto(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() : value;

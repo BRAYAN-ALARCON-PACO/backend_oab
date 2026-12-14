@@ -49,9 +49,6 @@ export class Estudiante {
   @OneToMany(() => Respuesta, (respuesta) => respuesta.estudiante)
   respuestas: Respuesta[];
 
-  @OneToMany(
-    () => InformeVocacional,
-    (informe) => informe.estudiante,
-  )
+  @OneToMany(() => InformeVocacional, (informe) => informe.estudiante)
   informesVocacionales: InformeVocacional[];
 }

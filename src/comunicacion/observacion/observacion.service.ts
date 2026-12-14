@@ -11,6 +11,7 @@ import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import {
   ActualizarObservacionDto,
@@ -35,6 +36,7 @@ export class ObservacionService {
     private readonly materiaRepo: Repository<Materia>,
     @InjectRepository(Dicta)
     private readonly dictaRepo: Repository<Dicta>,
+    private readonly supervisaService: SupervisaService,
   ) {}
 
   async crear(dto: CrearObservacionDto, usuario: UsuarioAutenticado) {
@@ -66,8 +68,17 @@ export class ObservacionService {
     return registros.map((item) => observacionPublico(item));
   }
 
-  async listarPorEstudiante(idUsuarioEstudiante: number) {
+  async listarPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ) {
     await this.assertEstudiante(idUsuarioEstudiante);
+    if (usuario?.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
+    }
     return this.listarFiltrado({ idUsuarioEstudiante });
   }
 
@@ -91,6 +102,12 @@ export class ObservacionService {
       this.assertDocentePuedeGestionar(observacion.idUsuarioDocente, usuario, {
         lectura: true,
       });
+      if (usuario.rol === NombreRol.TUTOR) {
+        await this.supervisaService.assertTutorSupervisa(
+          usuario.idUsuario,
+          observacion.idUsuarioEstudiante,
+        );
+      }
     }
     return observacionPublico(observacion);
   }
@@ -106,10 +123,7 @@ export class ObservacionService {
     if (!observacion) {
       throw new NotFoundException('Observación no encontrada');
     }
-    this.assertDocentePuedeGestionar(
-      observacion.idUsuarioDocente,
-      usuario,
-    );
+    this.assertDocentePuedeGestionar(observacion.idUsuarioDocente, usuario);
 
     if (dto.idMateria !== undefined) {
       const idMateria = dto.idMateria ?? observacion.idMateria;
@@ -140,10 +154,7 @@ export class ObservacionService {
 
   async eliminar(idObservacion: number, usuario: UsuarioAutenticado) {
     const observacion = await this.buscar(idObservacion);
-    this.assertDocentePuedeGestionar(
-      observacion.idUsuarioDocente,
-      usuario,
-    );
+    this.assertDocentePuedeGestionar(observacion.idUsuarioDocente, usuario);
     await this.observacionRepo.remove(observacion);
     return { message: 'Observación eliminada' };
   }
