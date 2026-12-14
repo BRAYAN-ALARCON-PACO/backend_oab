@@ -1,5 +1,6 @@
 export const BCRYPT_ROUNDS = 12;
 export const ACCESS_TOKEN_COOKIE = 'accessToken';
+export const REFRESH_TOKEN_COOKIE = 'refreshToken';
 
 export const PASSWORD_FUERTE =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).+$/;

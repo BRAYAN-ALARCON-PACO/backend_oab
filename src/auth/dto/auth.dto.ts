@@ -123,9 +123,9 @@ export class LoginDto {
 }
 
 export class RefreshDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty({ message: 'El refresh token es obligatorio' })
-  refreshToken: string;
+  refreshToken?: string;
 }
 
 export class CambiarPasswordDto {

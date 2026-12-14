@@ -20,9 +20,11 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { NombreRol } from '../common/enums/nombre-rol.enum';
 import type { UsuarioAutenticado } from '../common/interfaces/usuario-autenticado.interface';
 import { Usuario } from '../usuario/entities/usuario.entity';
+import { REFRESH_TOKEN_COOKIE } from '../common/constants/auth.constants';
 import {
   ACCESS_TOKEN_COOKIE,
   opcionesCookieAccess,
+  opcionesCookieRefresh,
   opcionesLimpiarCookie,
 } from './auth-cookie';
 import { AuthService } from './auth.service';
@@ -59,6 +61,11 @@ export class AuthController {
       resultado.accessToken,
       opcionesCookieAccess(this.config),
     );
+    res.cookie(
+      REFRESH_TOKEN_COOKIE,
+      resultado.refreshToken,
+      opcionesCookieRefresh(this.config),
+    );
     return resultado;
   }
 
@@ -67,26 +74,47 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
   async refresh(
+    @Req() req: Request,
     @Body() dto: RefreshDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const resultado = await this.authService.refresh(dto.refreshToken);
+    const token =
+      this.leerCookie(req, REFRESH_TOKEN_COOKIE) ?? dto.refreshToken?.trim();
+    if (!token) {
+      throw new UnauthorizedException('Refresh token inválido');
+    }
+    const resultado = await this.authService.refresh(token);
     res.cookie(
       ACCESS_TOKEN_COOKIE,
       resultado.accessToken,
       opcionesCookieAccess(this.config),
+    );
+    res.cookie(
+      REFRESH_TOKEN_COOKIE,
+      resultado.refreshToken,
+      opcionesCookieRefresh(this.config),
     );
     return resultado;
   }
 
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  logout(
+  async logout(
+    @Req() req: Request,
+    @Body() dto: RefreshDto,
     @CurrentUser() usuario: UsuarioAutenticado,
     @Res({ passthrough: true }) res: Response,
   ) {
+    const refreshToken =
+      this.leerCookie(req, REFRESH_TOKEN_COOKIE) ?? dto.refreshToken?.trim();
     res.clearCookie(ACCESS_TOKEN_COOKIE, opcionesLimpiarCookie(this.config));
-    return this.authService.logout(usuario);
+    res.clearCookie(REFRESH_TOKEN_COOKIE, opcionesLimpiarCookie(this.config));
+    return this.authService.logout(usuario, refreshToken);
+  }
+
+  private leerCookie(req: Request, nombre: string): string | undefined {
+    const valor: unknown = req.cookies?.[nombre];
+    return typeof valor === 'string' && valor.length > 0 ? valor : undefined;
   }
 
   @SkipThrottle()
