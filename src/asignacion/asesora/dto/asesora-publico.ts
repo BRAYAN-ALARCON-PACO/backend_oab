@@ -1,6 +1,4 @@
-import { Paralelo } from '../../../estructura/paralelo/entities/paralelo.entity';
 import { paraleloPublico } from '../../../estructura/paralelo/dto/paralelo-publico';
-import { Docente } from '../../../usuario/docente/entities/docente.entity';
 import { perfilDocente } from '../../../usuario/usuario-publico';
 import { Asesora } from '../entities/asesora.entity';
 

@@ -51,7 +51,7 @@ export class RolesGuard implements CanActivate {
     if (!rolesRequeridos?.length) {
       return true;
     }
-    if (!rolesRequeridos.includes(user.rol as NombreRol)) {
+    if (!rolesRequeridos.includes(user.rol)) {
       throw new ForbiddenException(
         'No tiene permiso para acceder a este recurso',
       );

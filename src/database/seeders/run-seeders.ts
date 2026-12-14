@@ -120,7 +120,7 @@ const SEEDERS: Seeder[] = [
   informeVocacionalSeeder,
 ];
 
-async function assertFreshAllowed(): Promise<void> {
+function assertFreshAllowed(): void {
   const env = process.env.NODE_ENV ?? 'development';
   if (env === 'production') {
     throw new Error('seed:fresh no está permitido con NODE_ENV=production');
@@ -145,9 +145,10 @@ async function truncateSeedTables(): Promise<void> {
 async function printTableCounts(): Promise<void> {
   console.log('\nConteo por tabla:');
   for (const tabla of [...SEED_TABLES].reverse()) {
-    const [{ count }] = await dataSource.query(
+    const rows = await dataSource.query<{ count: number }[]>(
       `SELECT COUNT(*)::int AS count FROM "${tabla}"`,
     );
+    const count = rows[0]?.count ?? 0;
     console.log(`  ${tabla}: ${count}`);
   }
 }
@@ -155,7 +156,7 @@ async function printTableCounts(): Promise<void> {
 async function run(): Promise<void> {
   const fresh = process.argv.includes('--fresh');
   if (fresh) {
-    await assertFreshAllowed();
+    assertFreshAllowed();
   }
 
   await dataSource.initialize();

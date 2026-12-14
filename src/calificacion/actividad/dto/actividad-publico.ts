@@ -1,12 +1,7 @@
-import { Materia } from '../../../estructura/materia/entities/materia.entity';
 import { materiaPublico } from '../../../estructura/materia/dto/materia-publico';
-import { Paralelo } from '../../../estructura/paralelo/entities/paralelo.entity';
 import { paraleloPublico } from '../../../estructura/paralelo/dto/paralelo-publico';
-import { Trimestre } from '../../../estructura/trimestre/entities/trimestre.entity';
 import { trimestrePublico } from '../../../estructura/trimestre/dto/trimestre-publico';
-import { Docente } from '../../../usuario/docente/entities/docente.entity';
 import { perfilDocente } from '../../../usuario/usuario-publico';
-import { Categoria } from '../../categoria/entities/categoria.entity';
 import { categoriaPublico } from '../../categoria/dto/categoria-publico';
 import { Actividad } from '../entities/actividad.entity';
 

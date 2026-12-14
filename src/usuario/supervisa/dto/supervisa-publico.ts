@@ -1,9 +1,5 @@
 import type { Inscripcion } from '../../../inscripcion/entities/inscripcion.entity';
-import type { Paralelo } from '../../../estructura/paralelo/entities/paralelo.entity';
 import type { Grado } from '../../../estructura/grado/entities/grado.entity';
-import type { Nivel } from '../../../estructura/nivel/entities/nivel.entity';
-import { Estudiante } from '../../estudiante/entities/estudiante.entity';
-import { Tutor } from '../../tutor/entities/tutor.entity';
 import { perfilEstudiante, perfilTutor } from '../../usuario-publico';
 import { Supervisa } from '../entities/supervisa.entity';
 

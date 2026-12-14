@@ -1,6 +1,4 @@
-import { Inscripcion } from '../../../inscripcion/entities/inscripcion.entity';
 import { inscripcionPublico } from '../../../inscripcion/dto/inscripcion-publico';
-import { Docente } from '../../../usuario/docente/entities/docente.entity';
 import { perfilDocente } from '../../../usuario/usuario-publico';
 import { Citacion } from '../entities/citacion.entity';
 

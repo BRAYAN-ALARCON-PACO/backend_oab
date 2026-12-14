@@ -1,5 +1,4 @@
 import { perfilAdministrador } from '../../../usuario/usuario-publico';
-import { Administrador } from '../../../usuario/administrador/entities/administrador.entity';
 import { Nivel } from '../entities/nivel.entity';
 
 export const RELACIONES_NIVEL = {

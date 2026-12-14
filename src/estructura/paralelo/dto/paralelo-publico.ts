@@ -1,4 +1,3 @@
-import { Grado } from '../../grado/entities/grado.entity';
 import { gradoPublico } from '../../grado/dto/grado-publico';
 import { Paralelo } from '../entities/paralelo.entity';
 

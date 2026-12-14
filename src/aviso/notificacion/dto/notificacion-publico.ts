@@ -1,4 +1,3 @@
-import { Usuario } from '../../../usuario/entities/usuario.entity';
 import { usuarioPublico } from '../../../usuario/usuario-publico';
 import { Notificacion } from '../entities/notificacion.entity';
 

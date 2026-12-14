@@ -1,5 +1,4 @@
 import { dimensionPublico } from '../../dimension/dto/dimension-publico';
-import { Dimension } from '../../dimension/entities/dimension.entity';
 import { Apoya } from '../entities/apoya.entity';
 
 export const RELACIONES_APOYA = {

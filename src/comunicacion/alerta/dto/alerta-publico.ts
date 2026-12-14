@@ -1,4 +1,3 @@
-import { Inscripcion } from '../../../inscripcion/entities/inscripcion.entity';
 import { inscripcionPublico } from '../../../inscripcion/dto/inscripcion-publico';
 import { Alerta } from '../entities/alerta.entity';
 
