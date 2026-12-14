@@ -40,11 +40,14 @@ export class ComunicadoController {
     NombreRol.TUTOR,
     NombreRol.ESTUDIANTE,
   )
-  listar(@Query('fechaEvento', new FechaPipe()) fechaEvento?: string) {
+  listar(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Query('fechaEvento', new FechaPipe()) fechaEvento?: string,
+  ) {
     if (fechaEvento) {
-      return this.comunicadoService.listarPorFechaEvento(fechaEvento);
+      return this.comunicadoService.listarPorFechaEvento(fechaEvento, usuario);
     }
-    return this.comunicadoService.listar();
+    return this.comunicadoService.listar(usuario);
   }
 
   @Get('paralelo/:idGrado/:idParalelo')
@@ -57,8 +60,13 @@ export class ComunicadoController {
   listarPorParalelo(
     @Param('idGrado', IdPipe) idGrado: number,
     @Param('idParalelo', IdPipe) idParalelo: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.comunicadoService.listarPorParalelo(idGrado, idParalelo);
+    return this.comunicadoService.listarPorParalelo(
+      idGrado,
+      idParalelo,
+      usuario,
+    );
   }
 
   @Get('materia/:idMateria')
