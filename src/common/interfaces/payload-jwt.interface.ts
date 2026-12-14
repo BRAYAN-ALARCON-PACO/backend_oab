@@ -6,4 +6,5 @@ export interface AccessPayload {
 
 export interface RefreshPayload extends AccessPayload {
   typ: 'refresh';
+  jti: string;
 }

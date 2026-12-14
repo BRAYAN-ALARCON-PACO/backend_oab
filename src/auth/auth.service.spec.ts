@@ -7,7 +7,9 @@ import { DocenteService } from '../usuario/docente/docente.service';
 import { EstudianteService } from '../usuario/estudiante/estudiante.service';
 import { TutorService } from '../usuario/tutor/tutor.service';
 import { UsuarioService } from '../usuario/usuario.service';
+import { getRepositoryToken } from '@nestjs/typeorm';
 import { AuthService } from './auth.service';
+import { RefreshToken } from './entities/refresh-token.entity';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -18,6 +20,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: JwtService, useValue: {} },
         { provide: ConfigService, useValue: {} },
+        { provide: getRepositoryToken(RefreshToken), useValue: {} },
         { provide: UsuarioService, useValue: {} },
         { provide: AdministradorService, useValue: {} },
         { provide: DocenteService, useValue: {} },

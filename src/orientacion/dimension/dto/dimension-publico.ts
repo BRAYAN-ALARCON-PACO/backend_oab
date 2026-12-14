@@ -1,5 +1,4 @@
 import { testPublico } from '../../test/dto/test-publico';
-import { Test } from '../../test/entities/test.entity';
 import { Dimension } from '../entities/dimension.entity';
 
 export const RELACIONES_DIMENSION = {

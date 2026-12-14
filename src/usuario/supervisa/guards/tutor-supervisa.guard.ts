@@ -32,7 +32,7 @@ export class TutorSupervisaGuard implements CanActivate {
     if (!usuario) {
       throw new UnauthorizedException('Token inválido o ausente');
     }
-    if ((usuario.rol as NombreRol) !== NombreRol.TUTOR) {
+    if (usuario.rol !== NombreRol.TUTOR) {
       throw new ForbiddenException(
         'No tiene permiso para acceder a este recurso',
       );

@@ -1,7 +1,5 @@
 import { materiaPublico } from '../../../estructura/materia/dto/materia-publico';
-import { Materia } from '../../../estructura/materia/entities/materia.entity';
 import { dimensionPublico } from '../../dimension/dto/dimension-publico';
-import { Dimension } from '../../dimension/entities/dimension.entity';
 import { Otorga } from '../entities/otorga.entity';
 
 export const RELACIONES_OTORGA = {

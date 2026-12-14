@@ -1,6 +1,4 @@
-import { Nivel } from '../../../estructura/nivel/entities/nivel.entity';
 import { nivelResumen } from '../../../estructura/nivel/dto/nivel-publico';
-import { Administrador } from '../../../usuario/administrador/entities/administrador.entity';
 import { perfilAdministrador } from '../../../usuario/usuario-publico';
 import { Anuncio } from '../entities/anuncio.entity';
 

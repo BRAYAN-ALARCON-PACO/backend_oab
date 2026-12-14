@@ -1,6 +1,4 @@
-import { Estudiante } from '../../../usuario/estudiante/entities/estudiante.entity';
 import { perfilEstudiante } from '../../../usuario/usuario-publico';
-import { Permiso } from '../../permiso/entities/permiso.entity';
 import { permisoPublico } from '../../permiso/dto/permiso-publico';
 import { Asistencia } from '../entities/asistencia.entity';
 

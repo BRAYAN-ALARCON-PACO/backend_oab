@@ -1,5 +1,3 @@
-import { Administrador } from '../../../usuario/administrador/entities/administrador.entity';
-import { Tutor } from '../../../usuario/tutor/entities/tutor.entity';
 import {
   perfilAdministrador,
   perfilTutor,

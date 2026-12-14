@@ -20,7 +20,10 @@ describe('ObservacionService', () => {
         { provide: getRepositoryToken(Docente), useValue: {} },
         { provide: getRepositoryToken(Materia), useValue: {} },
         { provide: getRepositoryToken(Dicta), useValue: {} },
-        { provide: SupervisaService, useValue: { assertTutorSupervisa: jest.fn() } },
+        {
+          provide: SupervisaService,
+          useValue: { assertTutorSupervisa: jest.fn() },
+        },
       ],
     }).compile();
 

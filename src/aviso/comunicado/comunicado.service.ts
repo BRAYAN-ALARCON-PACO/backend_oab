@@ -5,13 +5,19 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { Brackets, FindOptionsWhere, In, Repository } from 'typeorm';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { Materia } from '../../estructura/materia/entities/materia.entity';
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../../common/utils/fecha-la-paz.util';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
+import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
 import {
   ActualizarComunicadoDto,
   CrearComunicadoDto,
@@ -21,6 +27,8 @@ import {
   RELACIONES_COMUNICADO,
 } from './dto/comunicado-publico';
 import { Comunicado } from './entities/comunicado.entity';
+
+type ClaveParalelo = { idGrado: number; idParalelo: number };
 
 @Injectable()
 export class ComunicadoService {
@@ -35,6 +43,10 @@ export class ComunicadoService {
     private readonly paraleloRepo: Repository<Paralelo>,
     @InjectRepository(Dicta)
     private readonly dictaRepo: Repository<Dicta>,
+    @InjectRepository(Inscripcion)
+    private readonly inscripcionRepo: Repository<Inscripcion>,
+    @InjectRepository(Supervisa)
+    private readonly supervisaRepo: Repository<Supervisa>,
   ) {}
 
   async crear(dto: CrearComunicadoDto, usuario: UsuarioAutenticado) {
@@ -61,16 +73,24 @@ export class ComunicadoService {
     return this.obtener(guardado.idComunicado, usuario);
   }
 
-  async listar() {
-    const registros = await this.comunicadoRepo.find({
-      relations: RELACIONES_COMUNICADO,
-      order: { fechaEvento: 'DESC', horaEvento: 'DESC', idComunicado: 'DESC' },
-    });
-    return registros.map((item) => comunicadoPublico(item));
+  async listar(usuario: UsuarioAutenticado) {
+    if (usuario.rol === NombreRol.ADMINISTRADOR) {
+      return this.listarTodos();
+    }
+    const paralelos = await this.paralelosAccesibles(usuario);
+    if (paralelos.length === 0) {
+      return [];
+    }
+    return this.listarEnParalelos(paralelos);
   }
 
-  async listarPorParalelo(idGrado: number, idParalelo: number) {
+  async listarPorParalelo(
+    idGrado: number,
+    idParalelo: number,
+    usuario: UsuarioAutenticado,
+  ) {
     await this.assertParalelo(idGrado, idParalelo);
+    await this.assertAccesoParalelo(usuario, { idGrado, idParalelo });
     return this.listarFiltrado({ idGrado, idParalelo });
   }
 
@@ -84,15 +104,23 @@ export class ComunicadoService {
     return this.listarFiltrado({ idUsuarioDocente });
   }
 
-  async listarPorFechaEvento(fechaEvento: string) {
-    return this.listarFiltrado({ fechaEvento });
+  async listarPorFechaEvento(fechaEvento: string, usuario: UsuarioAutenticado) {
+    if (usuario.rol === NombreRol.ADMINISTRADOR) {
+      return this.listarFiltrado({ fechaEvento });
+    }
+    const paralelos = await this.paralelosAccesibles(usuario);
+    if (paralelos.length === 0) {
+      return [];
+    }
+    return this.listarEnParalelos(paralelos, { fechaEvento });
   }
 
   async obtener(idComunicado: number, usuario?: UsuarioAutenticado) {
     const comunicado = await this.buscar(idComunicado);
-    if (usuario) {
-      this.assertDocentePuedeGestionar(comunicado.idUsuarioDocente, usuario, {
-        lectura: true,
+    if (usuario && usuario.rol !== NombreRol.ADMINISTRADOR) {
+      await this.assertAccesoParalelo(usuario, {
+        idGrado: comunicado.idGrado,
+        idParalelo: comunicado.idParalelo,
       });
     }
     return comunicadoPublico(comunicado);
@@ -135,6 +163,14 @@ export class ComunicadoService {
     return { message: 'Comunicado eliminado' };
   }
 
+  private async listarTodos() {
+    const registros = await this.comunicadoRepo.find({
+      relations: RELACIONES_COMUNICADO,
+      order: { fechaEvento: 'DESC', horaEvento: 'DESC', idComunicado: 'DESC' },
+    });
+    return registros.map((item) => comunicadoPublico(item));
+  }
+
   private async listarFiltrado(where: FindOptionsWhere<Comunicado>) {
     const registros = await this.comunicadoRepo.find({
       where,
@@ -142,6 +178,159 @@ export class ComunicadoService {
       order: { fechaEvento: 'DESC', horaEvento: 'DESC', idComunicado: 'DESC' },
     });
     return registros.map((item) => comunicadoPublico(item));
+  }
+
+  private async listarEnParalelos(
+    paralelos: ClaveParalelo[],
+    extra?: FindOptionsWhere<Comunicado>,
+  ) {
+    const qb = this.comunicadoRepo
+      .createQueryBuilder('c')
+      .leftJoinAndSelect('c.docente', 'docente')
+      .leftJoinAndSelect('docente.usuario', 'usuarioDocente')
+      .leftJoinAndSelect('usuarioDocente.rol', 'rolDocente')
+      .leftJoinAndSelect('c.materia', 'materia')
+      .leftJoinAndSelect('c.paralelo', 'paralelo')
+      .leftJoinAndSelect('paralelo.grado', 'grado')
+      .where(
+        new Brackets((sub) => {
+          paralelos.forEach((par, index) => {
+            sub.orWhere(
+              `(c.idGrado = :g${index} AND c.idParalelo = :p${index})`,
+              {
+                [`g${index}`]: par.idGrado,
+                [`p${index}`]: par.idParalelo,
+              },
+            );
+          });
+        }),
+      );
+
+    if (extra?.fechaEvento) {
+      qb.andWhere('c.fechaEvento = :fechaEvento', {
+        fechaEvento: extra.fechaEvento,
+      });
+    }
+
+    const registros = await qb
+      .orderBy('c.fechaEvento', 'DESC')
+      .addOrderBy('c.horaEvento', 'DESC')
+      .addOrderBy('c.idComunicado', 'DESC')
+      .getMany();
+    return registros.map((item) => comunicadoPublico(item));
+  }
+
+  private async paralelosAccesibles(
+    usuario: UsuarioAutenticado,
+  ): Promise<ClaveParalelo[]> {
+    switch (usuario.rol) {
+      case NombreRol.DOCENTE:
+        return this.paralelosDocente(usuario.idUsuario);
+      case NombreRol.ESTUDIANTE:
+        return this.paraleloVigenteEstudiante(usuario.idUsuario);
+      case NombreRol.TUTOR:
+        return this.paralelosTutor(usuario.idUsuario);
+      default:
+        return [];
+    }
+  }
+
+  private async assertAccesoParalelo(
+    usuario: UsuarioAutenticado,
+    clave: ClaveParalelo,
+  ): Promise<void> {
+    if (usuario.rol === NombreRol.ADMINISTRADOR) {
+      return;
+    }
+    const permitidos = await this.paralelosAccesibles(usuario);
+    const tieneAcceso = permitidos.some(
+      (p) => p.idGrado === clave.idGrado && p.idParalelo === clave.idParalelo,
+    );
+    if (!tieneAcceso) {
+      throw new ForbiddenException(
+        'No tiene permiso para consultar comunicados de este curso',
+      );
+    }
+  }
+
+  private async paralelosDocente(
+    idUsuarioDocente: number,
+  ): Promise<ClaveParalelo[]> {
+    const dictas = await this.dictaRepo.find({
+      where: { idUsuarioDocente },
+      select: ['idGrado', 'idParalelo'],
+    });
+    return this.dedupeParalelos(
+      dictas.map((d) => ({ idGrado: d.idGrado, idParalelo: d.idParalelo })),
+    );
+  }
+
+  private async paraleloVigenteEstudiante(
+    idUsuarioEstudiante: number,
+  ): Promise<ClaveParalelo[]> {
+    const inscripcion = await this.inscripcionVigente(idUsuarioEstudiante);
+    if (!inscripcion) {
+      return [];
+    }
+    return [
+      { idGrado: inscripcion.idGrado, idParalelo: inscripcion.idParalelo },
+    ];
+  }
+
+  private async paralelosTutor(idTutor: number): Promise<ClaveParalelo[]> {
+    const supervisiones = await this.supervisaRepo.find({
+      where: { idUsuarioTutor: idTutor },
+      select: ['idUsuarioEstudiante'],
+    });
+    if (!supervisiones.length) {
+      return [];
+    }
+    const ids = supervisiones.map((s) => s.idUsuarioEstudiante);
+    const anioVigente = anioActualEnZonaLaPaz();
+    const inscripciones = await this.inscripcionRepo.find({
+      where: { idUsuarioEstudiante: In(ids), estado: true },
+      order: { fecha: 'DESC', idInscripcion: 'DESC' },
+    });
+    const claves: ClaveParalelo[] = [];
+    const vistos = new Set<number>();
+    for (const inscripcion of inscripciones) {
+      if (vistos.has(inscripcion.idUsuarioEstudiante)) {
+        continue;
+      }
+      if (anioDeCadenaFecha(inscripcion.fecha) !== anioVigente) {
+        continue;
+      }
+      vistos.add(inscripcion.idUsuarioEstudiante);
+      claves.push({
+        idGrado: inscripcion.idGrado,
+        idParalelo: inscripcion.idParalelo,
+      });
+    }
+    return this.dedupeParalelos(claves);
+  }
+
+  private async inscripcionVigente(
+    idUsuarioEstudiante: number,
+  ): Promise<Inscripcion | null> {
+    const anioVigente = anioActualEnZonaLaPaz();
+    const inscripciones = await this.inscripcionRepo.find({
+      where: { idUsuarioEstudiante, estado: true },
+      order: { fecha: 'DESC', idInscripcion: 'DESC' },
+    });
+    for (const inscripcion of inscripciones) {
+      if (anioDeCadenaFecha(inscripcion.fecha) === anioVigente) {
+        return inscripcion;
+      }
+    }
+    return null;
+  }
+
+  private dedupeParalelos(paralelos: ClaveParalelo[]): ClaveParalelo[] {
+    const mapa = new Map<string, ClaveParalelo>();
+    for (const par of paralelos) {
+      mapa.set(`${par.idGrado}:${par.idParalelo}`, par);
+    }
+    return [...mapa.values()];
   }
 
   private async buscar(idComunicado: number): Promise<Comunicado> {

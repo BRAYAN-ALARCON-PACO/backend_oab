@@ -1,4 +1,3 @@
-import { Nivel } from '../../nivel/entities/nivel.entity';
 import { nivelResumen } from '../../nivel/dto/nivel-publico';
 import { Grado } from '../entities/grado.entity';
 

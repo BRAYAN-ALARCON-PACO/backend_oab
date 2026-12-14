@@ -1,10 +1,6 @@
-import { Materia } from '../../../estructura/materia/entities/materia.entity';
 import { materiaPublico } from '../../../estructura/materia/dto/materia-publico';
-import { Paralelo } from '../../../estructura/paralelo/entities/paralelo.entity';
 import { paraleloPublico } from '../../../estructura/paralelo/dto/paralelo-publico';
-import { Docente } from '../../../usuario/docente/entities/docente.entity';
 import { perfilDocente } from '../../../usuario/usuario-publico';
-import { Dia } from '../../dia/entities/dia.entity';
 import { diaPublico } from '../../dia/dto/dia-publico';
 import { Dicta } from '../entities/dicta.entity';
 

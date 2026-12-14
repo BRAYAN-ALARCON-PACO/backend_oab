@@ -1,6 +1,4 @@
-import { Estudiante } from '../../../usuario/estudiante/entities/estudiante.entity';
 import { perfilEstudiante } from '../../../usuario/usuario-publico';
-import { Pregunta } from '../../pregunta/entities/pregunta.entity';
 import { preguntaPublico } from '../../pregunta/dto/pregunta-publico';
 import { Respuesta } from '../entities/respuesta.entity';
 

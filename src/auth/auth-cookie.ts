@@ -27,6 +27,17 @@ export function opcionesCookieAccess(config: ConfigService) {
   };
 }
 
+export function opcionesCookieRefresh(config: ConfigService) {
+  const expira = config.get<string>('JWT_REFRESH_EXPIRES_IN') ?? '7d';
+  return {
+    httpOnly: true,
+    secure: config.get<string>('NODE_ENV') === 'production',
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: tiempoExpiracionMs(expira),
+  };
+}
+
 export function opcionesLimpiarCookie(config: ConfigService) {
   const opciones = opcionesCookieAccess(config);
   return {

@@ -1,3 +1,5 @@
+import { NombreRol } from '../enums/nombre-rol.enum';
+
 export interface UsuarioAutenticado {
   idUsuario: number;
   username: string;
@@ -6,5 +8,5 @@ export interface UsuarioAutenticado {
   materno: string | null;
   ci: string;
   cambioPswd: boolean;
-  rol: string;
+  rol: NombreRol;
 }

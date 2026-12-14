@@ -1,4 +1,3 @@
-import { Dimension } from '../../dimension/entities/dimension.entity';
 import { dimensionPublico } from '../../dimension/dto/dimension-publico';
 import { Pregunta } from '../entities/pregunta.entity';
 

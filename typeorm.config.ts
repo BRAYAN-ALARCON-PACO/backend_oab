@@ -37,6 +37,7 @@ import { Apoya } from './src/orientacion/apoya/entities/apoya.entity';
 import { Asocia } from './src/orientacion/asocia/entities/asocia.entity';
 import { Otorga } from './src/orientacion/otorga/entities/otorga.entity';
 import { Test } from './src/orientacion/test/entities/test.entity';
+import { RefreshToken } from './src/auth/entities/refresh-token.entity';
 
 const ssl =
   process.env.DB_SSL === 'true' || process.env.DB_SSL === '1'
@@ -88,6 +89,7 @@ export default new DataSource({
     Otorga,
     Asocia,
     Apoya,
+    RefreshToken,
   ],
   migrations: ['src/database/migrations/*{.ts,.js}'],
   ssl,

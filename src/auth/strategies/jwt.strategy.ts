@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Request } from 'express';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ACCESS_TOKEN_COOKIE } from '../../common/constants/auth.constants';
+import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { AccessPayload } from '../../common/interfaces/payload-jwt.interface';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { UsuarioService } from '../../usuario/usuario.service';
@@ -48,7 +49,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       materno: usuario.materno,
       ci: usuario.ci,
       cambioPswd: usuario.cambioPswd,
-      rol: usuario.rol.nombre,
+      rol: usuario.rol.nombre as NombreRol,
     };
   }
 }

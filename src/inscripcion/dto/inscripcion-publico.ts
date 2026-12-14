@@ -1,6 +1,4 @@
-import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { paraleloPublico } from '../../estructura/paralelo/dto/paralelo-publico';
-import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { perfilEstudiante } from '../../usuario/usuario-publico';
 import { Inscripcion } from '../entities/inscripcion.entity';
 

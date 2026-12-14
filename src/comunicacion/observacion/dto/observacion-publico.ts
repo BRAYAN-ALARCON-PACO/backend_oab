@@ -1,7 +1,4 @@
-import { Materia } from '../../../estructura/materia/entities/materia.entity';
 import { materiaPublico } from '../../../estructura/materia/dto/materia-publico';
-import { Docente } from '../../../usuario/docente/entities/docente.entity';
-import { Estudiante } from '../../../usuario/estudiante/entities/estudiante.entity';
 import {
   perfilDocente,
   perfilEstudiante,
