@@ -38,3 +38,29 @@ export function anioDeCadenaFecha(fecha: string): number {
   }
   return parsed;
 }
+
+/** Fecha calendario YYYY-MM-DD en America/La_Paz. */
+export function fechaCadenaHoyEnZonaLaPaz(
+  fechaReferencia: Date = new Date(),
+): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: ZONA_AMERICA_LA_PAZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(fechaReferencia);
+}
+
+/** Nombre del día de la semana en español (America/La_Paz). */
+export function nombreDiaSemanaEnZonaLaPaz(
+  fechaReferencia: Date = new Date(),
+): string {
+  return new Intl.DateTimeFormat('es-BO', {
+    timeZone: ZONA_AMERICA_LA_PAZ,
+    weekday: 'long',
+  }).format(fechaReferencia);
+}
+
+export function normalizarNombreDia(nombre: string): string {
+  return nombre.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+}

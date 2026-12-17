@@ -8,6 +8,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../../common/utils/fecha-la-paz.util';
+import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
@@ -21,8 +26,16 @@ import {
   asistenciaPublico,
   RELACIONES_ASISTENCIA,
 } from './dto/asistencia-publico';
+import {
+  itemAsistenciaTutor,
+  RELACIONES_ASISTENCIA_TUTOR,
+  type AsistenciaTutorPublico,
+  type PeriodoGestionAsistenciaTutor,
+  type TrimestreAsistenciaTutor,
+} from './dto/asistencia-tutor-publico';
 import { Asistencia } from './entities/asistencia.entity';
 import { EstadoAsistencia } from './enums/estado-asistencia.enum';
+import { calcularResumenAsistencia } from './utils/asistencia-resumen.util';
 
 @Injectable()
 export class AsistenciaService {
@@ -35,6 +48,8 @@ export class AsistenciaService {
     private readonly permisoRepo: Repository<Permiso>,
     @InjectRepository(Supervisa)
     private readonly supervisaRepo: Repository<Supervisa>,
+    @InjectRepository(Trimestre)
+    private readonly trimestreRepo: Repository<Trimestre>,
     private readonly supervisaService: SupervisaService,
   ) {}
 
@@ -76,6 +91,91 @@ export class AsistenciaService {
       order: { fecha: 'DESC', idAsistencia: 'DESC' },
     });
     return registros.map((item) => asistenciaPublico(item));
+  }
+
+  async asistenciaTutorPorEstudiante(
+    idUsuarioEstudiante: number,
+    mes?: string,
+    estadoFiltro?: EstadoAsistencia,
+  ): Promise<AsistenciaTutorPublico> {
+    if (mes !== undefined && !/^\d{4}-\d{2}$/.test(mes)) {
+      throw new BadRequestException('El filtro mes debe tener formato YYYY-MM');
+    }
+    if (
+      estadoFiltro !== undefined &&
+      !Object.values(EstadoAsistencia).includes(estadoFiltro)
+    ) {
+      throw new BadRequestException('Estado de asistencia no válido');
+    }
+
+    const anioVigente = anioActualEnZonaLaPaz();
+    const registros = await this.asistenciaRepo.find({
+      where: { idUsuarioEstudiante },
+      relations: RELACIONES_ASISTENCIA_TUTOR,
+      order: { fecha: 'DESC', idAsistencia: 'DESC' },
+    });
+
+    let delAnio = registros.filter(
+      (item) => anioDeCadenaFecha(item.fecha) === anioVigente,
+    );
+    if (mes) {
+      delAnio = delAnio.filter((item) => item.fecha.startsWith(mes));
+    }
+    if (estadoFiltro) {
+      delAnio = delAnio.filter((item) => item.estado === estadoFiltro);
+    }
+
+    const registrosDelAnio = registros.filter(
+      (item) => anioDeCadenaFecha(item.fecha) === anioVigente,
+    );
+
+    const resumen = calcularResumenAsistencia(
+      registrosDelAnio.map((item) =>
+        itemAsistenciaTutor(item),
+      ),
+    );
+
+    const trimestres = await this.listarTrimestresGestionActual(anioVigente);
+    const periodoGestion = this.periodoGestionDesdeTrimestres(trimestres);
+
+    return {
+      resumen,
+      items: delAnio.map((item) => itemAsistenciaTutor(item)),
+      itemsGestion: registrosDelAnio.map((item) => itemAsistenciaTutor(item)),
+      trimestres,
+      periodoGestion,
+    };
+  }
+
+  private async listarTrimestresGestionActual(
+    anioVigente: number,
+  ): Promise<TrimestreAsistenciaTutor[]> {
+    const trimestres = await this.trimestreRepo.find({
+      order: { numero: 'ASC' },
+    });
+    return trimestres
+      .filter((item) => anioDeCadenaFecha(item.fechaIni) === anioVigente)
+      .map((item) => ({
+        idTrimestre: item.idTrimestre,
+        numero: item.numero,
+        fechaIni: item.fechaIni,
+        fechaFin: item.fechaFin,
+      }));
+  }
+
+  private periodoGestionDesdeTrimestres(
+    trimestres: TrimestreAsistenciaTutor[],
+  ): PeriodoGestionAsistenciaTutor | null {
+    if (!trimestres.length) {
+      return null;
+    }
+    let fechaIni = trimestres[0].fechaIni;
+    let fechaFin = trimestres[0].fechaFin;
+    for (const t of trimestres) {
+      if (t.fechaIni < fechaIni) fechaIni = t.fechaIni;
+      if (t.fechaFin > fechaFin) fechaFin = t.fechaFin;
+    }
+    return { fechaIni, fechaFin };
   }
 
   async listarPorEstudiante(

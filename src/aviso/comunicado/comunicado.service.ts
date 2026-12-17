@@ -15,6 +15,7 @@ import {
   anioActualEnZonaLaPaz,
   anioDeCadenaFecha,
 } from '../../common/utils/fecha-la-paz.util';
+import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
@@ -26,6 +27,10 @@ import {
   comunicadoPublico,
   RELACIONES_COMUNICADO,
 } from './dto/comunicado-publico';
+import {
+  comunicadoTutorItem,
+  type ComunicadoTutorPublico,
+} from './dto/comunicado-tutor-publico';
 import { Comunicado } from './entities/comunicado.entity';
 
 type ClaveParalelo = { idGrado: number; idParalelo: number };
@@ -102,6 +107,65 @@ export class ComunicadoService {
   async listarPorDocente(idUsuarioDocente: number) {
     await this.assertDocente(idUsuarioDocente);
     return this.listarFiltrado({ idUsuarioDocente });
+  }
+
+  async comunicadosTutorPorEstudiante(
+    idUsuarioEstudiante: number,
+    idMateria?: number,
+  ): Promise<ComunicadoTutorPublico> {
+    const inscripcion = await buscarInscripcionVigente(
+      this.inscripcionRepo,
+      idUsuarioEstudiante,
+    );
+    if (!inscripcion) {
+      return { materias: [], items: [] };
+    }
+
+    const anioVigente = anioActualEnZonaLaPaz();
+    const dictaRegistros = await this.dictaRepo.find({
+      where: {
+        idGrado: inscripcion.idGrado,
+        idParalelo: inscripcion.idParalelo,
+      },
+      relations: { materia: true },
+    });
+    const materiasDicta = new Map<number, string>();
+    for (const registro of dictaRegistros) {
+      if (anioDeCadenaFecha(registro.fecha) !== anioVigente) {
+        continue;
+      }
+      materiasDicta.set(registro.idMateria, registro.materia?.nombre ?? '');
+    }
+    const materias = [...materiasDicta.entries()]
+      .map(([id, nombre]) => ({ idMateria: id, nombre }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+    if (!materiasDicta.size) {
+      return { materias, items: [] };
+    }
+
+    const comunicados = await this.comunicadoRepo.find({
+      where: {
+        idGrado: inscripcion.idGrado,
+        idParalelo: inscripcion.idParalelo,
+      },
+      relations: RELACIONES_COMUNICADO,
+      order: { fechaEvento: 'DESC', horaEvento: 'DESC', idComunicado: 'DESC' },
+    });
+
+    let filtrados = comunicados.filter(
+      (item) =>
+        anioDeCadenaFecha(item.fechaEvento) === anioVigente &&
+        materiasDicta.has(item.idMateria),
+    );
+    if (idMateria != null) {
+      filtrados = filtrados.filter((item) => item.idMateria === idMateria);
+    }
+
+    return {
+      materias,
+      items: filtrados.map((item) => comunicadoTutorItem(item)),
+    };
   }
 
   async listarPorFechaEvento(fechaEvento: string, usuario: UsuarioAutenticado) {

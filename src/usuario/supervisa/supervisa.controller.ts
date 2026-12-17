@@ -17,10 +17,14 @@ import { IdPipe } from '../../common/pipes/id.pipe';
 import { ActualizarSupervisaDto, CrearSupervisaDto } from './dto/supervisa.dto';
 import { TutorSupervisaGuard } from './guards/tutor-supervisa.guard';
 import { SupervisaService } from './supervisa.service';
+import { SupervisaTutorDashboardService } from './supervisa-tutor-dashboard.service';
 
 @Controller('supervisa')
 export class SupervisaController {
-  constructor(private readonly supervisaService: SupervisaService) {}
+  constructor(
+    private readonly supervisaService: SupervisaService,
+    private readonly supervisaTutorDashboardService: SupervisaTutorDashboardService,
+  ) {}
 
   @Post()
   @Roles(NombreRol.ADMINISTRADOR)
@@ -39,6 +43,29 @@ export class SupervisaController {
   @Header('Cache-Control', 'no-store')
   misEstudiantes(@CurrentUser() usuario: UsuarioAutenticado) {
     return this.supervisaService.estudiantesDeTutor(usuario.idUsuario);
+  }
+
+  @Get('mis-estudiantes/panel-inicio')
+  @Roles(NombreRol.TUTOR)
+  @Header('Cache-Control', 'no-store')
+  panelInicioTutor(@CurrentUser() usuario: UsuarioAutenticado) {
+    return this.supervisaTutorDashboardService.panelInicioTutor(
+      usuario.idUsuario,
+    );
+  }
+
+  @Get('estudiantes/:idEstudiante/resumen')
+  @Roles(NombreRol.TUTOR)
+  @UseGuards(TutorSupervisaGuard)
+  @Header('Cache-Control', 'no-store')
+  resumenEstudiante(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Param('idEstudiante', IdPipe) idEstudiante: number,
+  ) {
+    return this.supervisaTutorDashboardService.resumenDashboard(
+      usuario.idUsuario,
+      idEstudiante,
+    );
   }
 
   @Get('estudiantes/:idEstudiante')

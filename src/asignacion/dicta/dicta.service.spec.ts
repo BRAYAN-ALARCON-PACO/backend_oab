@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Materia } from '../../estructura/materia/entities/materia.entity';
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Dia } from '../dia/entities/dia.entity';
 import { Dicta } from './entities/dicta.entity';
@@ -19,6 +20,7 @@ describe('DictaService', () => {
         { provide: getRepositoryToken(Docente), useValue: {} },
         { provide: getRepositoryToken(Materia), useValue: {} },
         { provide: getRepositoryToken(Dia), useValue: {} },
+        { provide: getRepositoryToken(Inscripcion), useValue: {} },
       ],
     }).compile();
 

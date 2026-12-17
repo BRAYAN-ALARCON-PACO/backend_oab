@@ -6,6 +6,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../../common/utils/fecha-la-paz.util';
 import { Materia } from '../../estructura/materia/entities/materia.entity';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
@@ -21,7 +25,13 @@ import {
   observacionPublico,
   RELACIONES_OBSERVACION,
 } from './dto/observacion-publico';
+import {
+  observacionTutorItem,
+  RELACIONES_OBSERVACION_TUTOR,
+  type ObservacionTutorPublico,
+} from './dto/observacion-tutor-publico';
 import { Observacion } from './entities/observacion.entity';
+import { TipoObservacion } from './enums/tipo-observacion.enum';
 
 @Injectable()
 export class ObservacionService {
@@ -66,6 +76,49 @@ export class ObservacionService {
       order: { fecha: 'DESC', idObservacion: 'DESC' },
     });
     return registros.map((item) => observacionPublico(item));
+  }
+
+  async observacionesTutorPorEstudiante(
+    idUsuarioEstudiante: number,
+    tipo?: TipoObservacion,
+    idMateria?: number,
+  ): Promise<ObservacionTutorPublico> {
+    if (tipo !== undefined && !Object.values(TipoObservacion).includes(tipo)) {
+      throw new BadRequestException('Tipo de observación no válido');
+    }
+
+    const anioVigente = anioActualEnZonaLaPaz();
+    const registros = await this.observacionRepo.find({
+      where: { idUsuarioEstudiante },
+      relations: RELACIONES_OBSERVACION_TUTOR,
+      order: { fecha: 'DESC', idObservacion: 'DESC' },
+    });
+    const deGestion = registros.filter(
+      (item) => anioDeCadenaFecha(item.fecha) === anioVigente,
+    );
+
+    const materiasMap = new Map<number, string>();
+    for (const item of deGestion) {
+      if (item.materia) {
+        materiasMap.set(item.idMateria, item.materia.nombre);
+      }
+    }
+    const materias = [...materiasMap.entries()]
+      .map(([id, nombre]) => ({ idMateria: id, nombre }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+    let filtrados = deGestion;
+    if (tipo) {
+      filtrados = filtrados.filter((item) => item.tipo === tipo);
+    }
+    if (idMateria != null) {
+      filtrados = filtrados.filter((item) => item.idMateria === idMateria);
+    }
+
+    return {
+      materias,
+      items: filtrados.map((item) => observacionTutorItem(item)),
+    };
   }
 
   async listarPorEstudiante(
