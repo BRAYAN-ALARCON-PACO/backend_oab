@@ -59,8 +59,11 @@ export class NotificacionController {
     NombreRol.TUTOR,
     NombreRol.ESTUDIANTE,
   )
-  listarMias(@CurrentUser() usuario: UsuarioAutenticado) {
-    return this.notificacionService.listarMias(usuario);
+  listarMias(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Query('tipo') tipo?: TipoNotificacion,
+  ) {
+    return this.notificacionService.listarMias(usuario, tipo);
   }
 
   @Get('usuario/:idUsuario')

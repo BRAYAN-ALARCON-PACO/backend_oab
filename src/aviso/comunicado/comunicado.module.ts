@@ -6,7 +6,10 @@ import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
+import { LogActividadModule } from '../../log-actividad/log-actividad.module';
+import { SupervisaModule } from '../../usuario/supervisa/supervisa.module';
 import { ComunicadoController } from './comunicado.controller';
+import { ComunicadoTutorController } from './comunicado-tutor.controller';
 import { ComunicadoService } from './comunicado.service';
 import { Comunicado } from './entities/comunicado.entity';
 
@@ -21,8 +24,10 @@ import { Comunicado } from './entities/comunicado.entity';
       Inscripcion,
       Supervisa,
     ]),
+    LogActividadModule,
+    SupervisaModule,
   ],
-  controllers: [ComunicadoController],
+  controllers: [ComunicadoController, ComunicadoTutorController],
   providers: [ComunicadoService],
 })
 export class ComunicadoModule {}

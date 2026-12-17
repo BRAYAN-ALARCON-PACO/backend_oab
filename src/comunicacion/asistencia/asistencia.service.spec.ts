@@ -5,6 +5,7 @@ import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
+import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
 import { Permiso } from '../permiso/entities/permiso.entity';
 import { Asistencia } from './entities/asistencia.entity';
 import { AsistenciaService } from './asistencia.service';
@@ -35,6 +36,10 @@ describe('AsistenciaService (acceso tutor)', () => {
         { provide: getRepositoryToken(Estudiante), useValue: estudianteRepo },
         { provide: getRepositoryToken(Permiso), useValue: {} },
         { provide: getRepositoryToken(Supervisa), useValue: {} },
+        {
+          provide: getRepositoryToken(Trimestre),
+          useValue: { find: jest.fn().mockResolvedValue([]) },
+        },
         { provide: SupervisaService, useValue: supervisaService },
       ],
     }).compile();

@@ -6,7 +6,15 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../../common/utils/fecha-la-paz.util';
+import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
+import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { cursoDesdeInscripcion } from '../../usuario/supervisa/dto/supervisa-publico';
+import { PrioridadActividad } from '../actividad/enums/prioridad-actividad.enum';
 import { Actividad } from '../actividad/entities/actividad.entity';
 import {
   ActualizarEvaluacionDto,
@@ -16,7 +24,36 @@ import {
   evaluacionPublico,
   RELACIONES_EVALUACION,
 } from './dto/evaluacion-publico';
+import type {
+  DetalleNotasTrimestre,
+  NotasTutorPublico,
+  TrimestreNotasTutor,
+} from './dto/evaluacion-tutor-publico';
 import { Evaluacion } from './entities/evaluacion.entity';
+import {
+  aporteCategoria,
+  notaTrimestreMateria,
+  promedioGeneralNotasTrimestre,
+  redondearDosDecimales,
+  type CategoriaCalculoNota,
+} from './utils/evaluacion-calculo.util';
+
+const RELACIONES_INSCRIPCION_CURSO = {
+  paralelo: { grado: { nivel: true } },
+} as const;
+
+const ORDEN_CATEGORIA: Record<string, number> = {
+  ser: 0,
+  saber: 1,
+  hacer: 2,
+  autoevaluacion: 3,
+};
+
+const ORDEN_PRIORIDAD: Record<PrioridadActividad, number> = {
+  [PrioridadActividad.ALTA]: 0,
+  [PrioridadActividad.MEDIA]: 1,
+  [PrioridadActividad.BAJA]: 2,
+};
 
 @Injectable()
 export class EvaluacionService {
@@ -27,6 +64,8 @@ export class EvaluacionService {
     private readonly inscripcionRepo: Repository<Inscripcion>,
     @InjectRepository(Actividad)
     private readonly actividadRepo: Repository<Actividad>,
+    @InjectRepository(Trimestre)
+    private readonly trimestreRepo: Repository<Trimestre>,
   ) {}
 
   async crear(dto: CrearEvaluacionDto) {
@@ -80,6 +119,77 @@ export class EvaluacionService {
     return evaluacionPublico(evaluacion);
   }
 
+  async promedioGeneralInscripcionTrimestre(
+    idInscripcion: number,
+    idGrado: number,
+    idParalelo: number,
+    idTrimestre: number,
+  ): Promise<number | null> {
+    const detalle = await this.calcularDetalleNotasTrimestre(
+      idInscripcion,
+      idGrado,
+      idParalelo,
+      idTrimestre,
+    );
+    return detalle.promedioGeneral;
+  }
+
+  async notasTutorPorEstudiante(
+    idUsuarioEstudiante: number,
+    idTrimestreConsulta?: number,
+  ): Promise<NotasTutorPublico> {
+    const anioVigente = anioActualEnZonaLaPaz();
+    const inscripcion = await buscarInscripcionVigente(
+      this.inscripcionRepo,
+      idUsuarioEstudiante,
+      RELACIONES_INSCRIPCION_CURSO,
+    );
+    const curso = cursoDesdeInscripcion(inscripcion);
+    const vacio: NotasTutorPublico = {
+      curso,
+      trimestres: [],
+      idTrimestreSeleccionado: null,
+      promedioGeneral: null,
+      materiasEvaluadas: 0,
+      materias: [],
+    };
+    if (!inscripcion) {
+      return { ...vacio, curso: null };
+    }
+
+    const trimestres = await this.listarTrimestresGestionActual(anioVigente);
+    if (!trimestres.length) {
+      return vacio;
+    }
+
+    const evaluaciones = await this.evaluacionRepo.find({
+      where: { idInscripcion: inscripcion.idInscripcion },
+      relations: { actividad: true },
+    });
+    const idTrimestreSeleccionado = this.resolverIdTrimestreNotas(
+      trimestres,
+      idTrimestreConsulta,
+      evaluaciones,
+      inscripcion.idGrado,
+      inscripcion.idParalelo,
+    );
+
+    const detalle = await this.calcularDetalleNotasTrimestre(
+      inscripcion.idInscripcion,
+      inscripcion.idGrado,
+      inscripcion.idParalelo,
+      idTrimestreSeleccionado,
+      evaluaciones,
+    );
+
+    return {
+      curso,
+      trimestres,
+      idTrimestreSeleccionado,
+      ...detalle,
+    };
+  }
+
   async actualizar(idEvaluacion: number, dto: ActualizarEvaluacionDto) {
     const evaluacion = await this.evaluacionRepo.findOne({
       where: { idEvaluacion },
@@ -108,6 +218,203 @@ export class EvaluacionService {
     const evaluacion = await this.buscar(idEvaluacion);
     await this.evaluacionRepo.remove(evaluacion);
     return { message: 'Evaluación eliminada' };
+  }
+
+  private async listarTrimestresGestionActual(
+    anioVigente: number,
+  ): Promise<TrimestreNotasTutor[]> {
+    const trimestres = await this.trimestreRepo.find({
+      order: { numero: 'ASC' },
+    });
+    return trimestres
+      .filter((item) => anioDeCadenaFecha(item.fechaIni) === anioVigente)
+      .map((item) => ({
+        idTrimestre: item.idTrimestre,
+        numero: item.numero,
+        fechaIni: item.fechaIni,
+        fechaFin: item.fechaFin,
+        estado: item.estado,
+      }));
+  }
+
+  private resolverIdTrimestreNotas(
+    trimestres: TrimestreNotasTutor[],
+    idTrimestreConsulta: number | undefined,
+    evaluaciones: Evaluacion[],
+    idGrado: number,
+    idParalelo: number,
+  ): number {
+    const ids = new Set(trimestres.map((item) => item.idTrimestre));
+    if (idTrimestreConsulta != null) {
+      if (!ids.has(idTrimestreConsulta)) {
+        throw new BadRequestException(
+          'El trimestre no pertenece a la gestión actual',
+        );
+      }
+      return idTrimestreConsulta;
+    }
+
+    const activo = trimestres.find((item) => item.estado);
+    if (activo) {
+      return activo.idTrimestre;
+    }
+
+    const idsConNota = new Set<number>();
+    for (const evaluacion of evaluaciones) {
+      const actividad = evaluacion.actividad;
+      if (
+        actividad &&
+        actividad.idGrado === idGrado &&
+        actividad.idParalelo === idParalelo
+      ) {
+        idsConNota.add(actividad.idTrimestre);
+      }
+    }
+    for (let i = trimestres.length - 1; i >= 0; i -= 1) {
+      if (idsConNota.has(trimestres[i].idTrimestre)) {
+        return trimestres[i].idTrimestre;
+      }
+    }
+
+    return trimestres[trimestres.length - 1].idTrimestre;
+  }
+
+  private async calcularDetalleNotasTrimestre(
+    idInscripcion: number,
+    idGrado: number,
+    idParalelo: number,
+    idTrimestre: number,
+    evaluacionesPrecargadas?: Evaluacion[],
+  ): Promise<DetalleNotasTrimestre> {
+    const evaluaciones =
+      evaluacionesPrecargadas ??
+      (await this.evaluacionRepo.find({
+        where: { idInscripcion },
+        relations: { actividad: true },
+      }));
+    const notasPorActividad = new Map<number, number>();
+    for (const evaluacion of evaluaciones) {
+      notasPorActividad.set(evaluacion.idActividad, Number(evaluacion.nota));
+    }
+
+    const actividades = await this.actividadRepo.find({
+      where: {
+        idTrimestre,
+        idGrado,
+        idParalelo,
+      },
+      relations: { materia: true, categoria: true },
+    });
+
+    const porMateria = new Map<
+      number,
+      {
+        nombre: string;
+        porCategoria: Map<number, Actividad[]>;
+      }
+    >();
+
+    for (const actividad of actividades) {
+      if (!porMateria.has(actividad.idMateria)) {
+        porMateria.set(actividad.idMateria, {
+          nombre: actividad.materia?.nombre ?? '',
+          porCategoria: new Map(),
+        });
+      }
+      const materia = porMateria.get(actividad.idMateria)!;
+      if (!materia.porCategoria.has(actividad.idCategoria)) {
+        materia.porCategoria.set(actividad.idCategoria, []);
+      }
+      materia.porCategoria.get(actividad.idCategoria)!.push(actividad);
+    }
+
+    const materias = [...porMateria.entries()]
+      .sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es'))
+      .map(([idMateria, datos]) => {
+        const categoriasRaw = [...datos.porCategoria.entries()].map(
+          ([idCategoria, listaActividades]) => {
+            const categoria = listaActividades[0]?.categoria;
+            const actividadesOrdenadas = [...listaActividades].sort((a, b) => {
+              const prioridad =
+                ORDEN_PRIORIDAD[a.prioridad] - ORDEN_PRIORIDAD[b.prioridad];
+              if (prioridad !== 0) return prioridad;
+              return a.fecha.localeCompare(b.fecha);
+            });
+            const actividadesDto = actividadesOrdenadas.map((act) => ({
+              idActividad: act.idActividad,
+              descripcion: act.descripcion,
+              prioridad: act.prioridad,
+              fecha: act.fecha,
+              puntajeMax: Number(act.puntajeMax),
+              pesoPorcentaje: Number(act.pesoPorcentaje),
+              nota: notasPorActividad.has(act.idActividad)
+                ? notasPorActividad.get(act.idActividad)!
+                : null,
+            }));
+            const puntajeMaxCategoria = Number(categoria?.puntajeMax ?? 0);
+            const calc: CategoriaCalculoNota = {
+              puntajeMax: puntajeMaxCategoria,
+              actividades: actividadesDto.map((act) => ({
+                puntajeMax: act.puntajeMax,
+                pesoPorcentaje: act.pesoPorcentaje,
+                nota: act.nota,
+              })),
+            };
+            return {
+              idCategoria,
+              nombre: categoria?.nombre ?? '',
+              puntajeMax: puntajeMaxCategoria,
+              actividades: actividadesDto,
+              calc,
+            };
+          },
+        );
+
+        categoriasRaw.sort(
+          (a, b) =>
+            (ORDEN_CATEGORIA[this.normalizarCategoria(a.nombre)] ?? 99) -
+            (ORDEN_CATEGORIA[this.normalizarCategoria(b.nombre)] ?? 99),
+        );
+
+        const categoriasDto = categoriasRaw.map((item) => ({
+          idCategoria: item.idCategoria,
+          nombre: item.nombre,
+          puntajeMax: item.puntajeMax,
+          aporte: redondearDosDecimales(aporteCategoria(item.calc)),
+          actividades: item.actividades,
+        }));
+
+        return {
+          idMateria,
+          nombre: datos.nombre,
+          notaTrimestre: notaTrimestreMateria(
+            categoriasRaw.map((item) => item.calc),
+          ),
+          categorias: categoriasDto,
+        };
+      });
+
+    const notasConEvaluacion = materias
+      .filter((materia) =>
+        materia.categorias.some((categoria) =>
+          categoria.actividades.some((actividad) => actividad.nota != null),
+        ),
+      )
+      .map((materia) => materia.notaTrimestre);
+
+    return {
+      promedioGeneral: promedioGeneralNotasTrimestre(notasConEvaluacion),
+      materiasEvaluadas: notasConEvaluacion.length,
+      materias,
+    };
+  }
+
+  private normalizarCategoria(nombre: string): string {
+    return nombre
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase()
+      .replace(/\s+/g, '');
   }
 
   private async listarFiltrado(where: FindOptionsWhere<Evaluacion>) {

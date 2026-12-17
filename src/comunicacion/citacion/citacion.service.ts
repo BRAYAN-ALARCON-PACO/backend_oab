@@ -8,11 +8,21 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../../common/utils/fecha-la-paz.util';
+import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { ActualizarCitacionDto, CrearCitacionDto } from './dto/citacion.dto';
 import { citacionPublico, RELACIONES_CITACION } from './dto/citacion-publico';
+import {
+  citacionTutorItem,
+  RELACIONES_CITACION_TUTOR,
+  type CitacionTutorPublico,
+} from './dto/citacion-tutor-publico';
 import { Citacion } from './entities/citacion.entity';
 import { EstadoCitacion } from './enums/estado-citacion.enum';
 
@@ -54,6 +64,50 @@ export class CitacionService {
       order: { fechaCita: 'DESC', idCitacion: 'DESC' },
     });
     return registros.map((item) => citacionPublico(item));
+  }
+
+  async citacionesTutorPorEstudiante(
+    idUsuarioEstudiante: number,
+    estado?: EstadoCitacion,
+  ): Promise<CitacionTutorPublico> {
+    if (
+      estado !== undefined &&
+      !Object.values(EstadoCitacion).includes(estado)
+    ) {
+      throw new BadRequestException('Estado de citación no válido');
+    }
+
+    const inscripcion = await buscarInscripcionVigente(
+      this.inscripcionRepo,
+      idUsuarioEstudiante,
+    );
+    if (!inscripcion) {
+      return { items: [] };
+    }
+
+    const anioVigente = anioActualEnZonaLaPaz();
+    const where: FindOptionsWhere<Citacion> = {
+      idInscripcion: inscripcion.idInscripcion,
+    };
+    if (estado) {
+      where.estado = estado;
+    }
+
+    const registros = await this.citacionRepo.find({
+      where,
+      relations: RELACIONES_CITACION_TUTOR,
+      order: { fechaCita: 'DESC', idCitacion: 'DESC' },
+    });
+
+    const items = registros
+      .filter(
+        (item) =>
+          anioDeCadenaFecha(item.fechaCita) === anioVigente ||
+          anioDeCadenaFecha(item.fechaEmision) === anioVigente,
+      )
+      .map((item) => citacionTutorItem(item));
+
+    return { items };
   }
 
   async listarPorInscripcion(

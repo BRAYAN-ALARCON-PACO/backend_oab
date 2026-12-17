@@ -10,9 +10,27 @@ import { Materia } from '../../estructura/materia/entities/materia.entity';
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Dia } from '../dia/entities/dia.entity';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+  nombreDiaSemanaEnZonaLaPaz,
+  normalizarNombreDia,
+} from '../../common/utils/fecha-la-paz.util';
+import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { cursoDesdeInscripcion } from '../../usuario/supervisa/dto/supervisa-publico';
 import { ClaveDictaDto, CrearDictaDto } from './dto/dicta.dto';
 import { dictaPublico, RELACIONES_DICTA } from './dto/dicta-publico';
+import {
+  bloqueHorarioTutorDesdeDicta,
+  HorarioTutorPublico,
+  RELACIONES_DICTA_TUTOR,
+} from './dto/dicta-tutor-publico';
 import { Dicta } from './entities/dicta.entity';
+
+const RELACIONES_INSCRIPCION_CURSO = {
+  paralelo: { grado: { nivel: true } },
+} as const;
 
 @Injectable()
 export class DictaService {
@@ -27,7 +45,43 @@ export class DictaService {
     private readonly materiaRepo: Repository<Materia>,
     @InjectRepository(Dia)
     private readonly diaRepo: Repository<Dia>,
+    @InjectRepository(Inscripcion)
+    private readonly inscripcionRepo: Repository<Inscripcion>,
   ) {}
+
+  async horarioTutorPorEstudiante(
+    idUsuarioEstudiante: number,
+  ): Promise<HorarioTutorPublico> {
+    const inscripcion = await buscarInscripcionVigente(
+      this.inscripcionRepo,
+      idUsuarioEstudiante,
+      RELACIONES_INSCRIPCION_CURSO,
+    );
+    if (!inscripcion) {
+      return { curso: null, bloques: [] };
+    }
+    const curso = cursoDesdeInscripcion(inscripcion);
+    const anioVigente = anioActualEnZonaLaPaz();
+    const registros = await this.dictaRepo.find({
+      where: {
+        idGrado: inscripcion.idGrado,
+        idParalelo: inscripcion.idParalelo,
+      },
+      relations: RELACIONES_DICTA_TUTOR,
+      order: { idDia: 'ASC', horaIni: 'ASC' },
+    });
+    const bloques = registros
+      .filter((item) => anioDeCadenaFecha(item.fecha) === anioVigente)
+      .map((item) => bloqueHorarioTutorDesdeDicta(item));
+    return { curso, bloques };
+  }
+
+  filtrarBloquesDiaActual(
+    bloques: HorarioTutorPublico['bloques'],
+  ): HorarioTutorPublico['bloques'] {
+    const hoy = normalizarNombreDia(nombreDiaSemanaEnZonaLaPaz());
+    return bloques.filter((bloque) => normalizarNombreDia(bloque.dia) === hoy);
+  }
 
   async crear(dto: CrearDictaDto) {
     this.assertRangoHoras(dto.horaIni, dto.horaFin);

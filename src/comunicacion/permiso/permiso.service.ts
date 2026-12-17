@@ -5,15 +5,30 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../../common/utils/fecha-la-paz.util';
+import { Asistencia } from '../asistencia/entities/asistencia.entity';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Tutor } from '../../usuario/tutor/entities/tutor.entity';
 import { ActualizarPermisoDto, CrearPermisoDto } from './dto/permiso.dto';
 import { permisoPublico, RELACIONES_PERMISO } from './dto/permiso-publico';
+import type {
+  ListaPermisosTutorEstudiantePublico,
+  PermisoTutorEstudiantePublico,
+  VinculacionPermisoTutor,
+} from './dto/permiso-tutor-publico';
 import { EstadoPermiso } from './enums/estado-permiso.enum';
 import { Permiso } from './entities/permiso.entity';
+import {
+  fechasPermisoEnGestionActual,
+  permisoIntersectaGestion,
+} from './utils/permiso-gestion.util';
 
 /** @see Permiso — TODO: persistir estudiante/inscripción del permiso tras migración */
 @Injectable()
@@ -25,12 +40,16 @@ export class PermisoService {
     private readonly tutorRepo: Repository<Tutor>,
     @InjectRepository(Administrador)
     private readonly administradorRepo: Repository<Administrador>,
+    @InjectRepository(Asistencia)
+    private readonly asistenciaRepo: Repository<Asistencia>,
+    private readonly supervisaService: SupervisaService,
   ) {}
 
   async crear(dto: CrearPermisoDto, usuario: UsuarioAutenticado) {
     const idUsuarioTutor = this.resolverIdTutor(dto, usuario);
     await this.assertTutor(idUsuarioTutor);
     this.assertRangoFechas(dto.fechaInicio, dto.fechaFin);
+    this.assertFechasEnGestionActual(dto.fechaInicio, dto.fechaFin);
 
     const guardado = await this.permisoRepo.save(
       this.permisoRepo.create({
@@ -55,6 +74,113 @@ export class PermisoService {
       },
     });
     return permisos.map((permiso) => permisoPublico(permiso));
+  }
+
+  async permisosTutorPorEstudiante(
+    idUsuarioTutor: number,
+    idUsuarioEstudiante: number,
+  ): Promise<ListaPermisosTutorEstudiantePublico> {
+    const anioVigente = anioActualEnZonaLaPaz();
+    const asistenciasEstudiante = await this.asistenciaRepo.find({
+      where: { idUsuarioEstudiante },
+    });
+    const asistenciasGestion = asistenciasEstudiante.filter(
+      (item) =>
+        anioDeCadenaFecha(item.fecha) === anioVigente && item.idPermiso != null,
+    );
+
+    const fechasPorPermisoEstudiante = new Map<number, string[]>();
+    const idsPermisoEstudiante = new Set<number>();
+    for (const fila of asistenciasGestion) {
+      const idPermiso = fila.idPermiso!;
+      idsPermisoEstudiante.add(idPermiso);
+      const fechas = fechasPorPermisoEstudiante.get(idPermiso) ?? [];
+      fechas.push(fila.fecha);
+      fechasPorPermisoEstudiante.set(idPermiso, fechas);
+    }
+
+    const permisosPropios = await this.permisoRepo.find({
+      where: { idUsuarioTutor },
+      order: { fechaInicio: 'DESC', idPermiso: 'DESC' },
+    });
+    const propiosGestion = permisosPropios.filter((permiso) =>
+      permisoIntersectaGestion(
+        permiso.fechaInicio,
+        permiso.fechaFin,
+        anioVigente,
+      ),
+    );
+
+    const idsPropios = propiosGestion.map((item) => item.idPermiso);
+    let asistenciasPorPermisoPropios: Asistencia[] = [];
+    if (idsPropios.length) {
+      asistenciasPorPermisoPropios = await this.asistenciaRepo.find({
+        where: { idPermiso: In(idsPropios) },
+      });
+    }
+    const estudiantesPorPermiso = new Map<number, Set<number>>();
+    for (const fila of asistenciasPorPermisoPropios) {
+      if (fila.idPermiso == null) continue;
+      const conjunto =
+        estudiantesPorPermiso.get(fila.idPermiso) ?? new Set<number>();
+      conjunto.add(fila.idUsuarioEstudiante);
+      estudiantesPorPermiso.set(fila.idPermiso, conjunto);
+    }
+
+    const permisosPropiosVisibles = propiosGestion.filter((permiso) => {
+      const estudiantes = estudiantesPorPermiso.get(permiso.idPermiso);
+      if (!estudiantes || estudiantes.size === 0) {
+        return true;
+      }
+      return estudiantes.has(idUsuarioEstudiante);
+    });
+
+    const idsIncluir = new Set<number>(idsPermisoEstudiante);
+    for (const permiso of permisosPropiosVisibles) {
+      idsIncluir.add(permiso.idPermiso);
+    }
+
+    if (!idsIncluir.size) {
+      return { items: [] };
+    }
+
+    const permisos = await this.permisoRepo.find({
+      where: { idPermiso: In([...idsIncluir]) },
+      order: { fechaInicio: 'DESC', idPermiso: 'DESC' },
+    });
+
+    const supervisados =
+      await this.supervisaService.estudiantesDeTutor(idUsuarioTutor);
+    const cantidadSupervisados = supervisados.length;
+
+    const items: PermisoTutorEstudiantePublico[] = permisos.map((permiso) => {
+      const enlazadoAlEstudiante = idsPermisoEstudiante.has(permiso.idPermiso);
+      let vinculacion: VinculacionPermisoTutor;
+      let fechasAsistencia: string[] = [];
+      if (enlazadoAlEstudiante) {
+        vinculacion = 'ESTUDIANTE';
+        fechasAsistencia = [
+          ...(fechasPorPermisoEstudiante.get(permiso.idPermiso) ?? []),
+        ].sort();
+      } else if (cantidadSupervisados === 1) {
+        vinculacion = 'TUTOR_UNICO';
+      } else {
+        vinculacion = 'PENDIENTE_ASIGNACION';
+      }
+      return {
+        idPermiso: permiso.idPermiso,
+        motivo: permiso.motivo,
+        urlEvidencia: permiso.urlEvidencia,
+        fechaInicio: permiso.fechaInicio,
+        fechaFin: permiso.fechaFin,
+        estado: permiso.estado,
+        vinculacion,
+        esPropio: permiso.idUsuarioTutor === idUsuarioTutor,
+        fechasAsistencia,
+      };
+    });
+
+    return { items };
   }
 
   async listarPorTutor(idUsuarioTutor: number, usuario: UsuarioAutenticado) {
@@ -198,6 +324,18 @@ export class PermisoService {
     if (fechaFin < fechaInicio) {
       throw new BadRequestException(
         'La fecha de fin no puede ser anterior a la fecha de inicio',
+      );
+    }
+  }
+
+  private assertFechasEnGestionActual(
+    fechaInicio: string,
+    fechaFin: string,
+  ): void {
+    const anioVigente = anioActualEnZonaLaPaz();
+    if (!fechasPermisoEnGestionActual(fechaInicio, fechaFin, anioVigente)) {
+      throw new BadRequestException(
+        'Las fechas del permiso deben pertenecer a la gestión escolar actual',
       );
     }
   }
