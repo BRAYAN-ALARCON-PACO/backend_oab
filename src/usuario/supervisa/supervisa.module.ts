@@ -44,6 +44,10 @@ import { SupervisaTutorDashboardService } from './supervisa-tutor-dashboard.serv
     SupervisaTutorDashboardService,
     TutorSupervisaGuard,
   ],
-  exports: [SupervisaService, TutorSupervisaGuard],
+  exports: [
+    SupervisaService,
+    SupervisaTutorDashboardService,
+    TutorSupervisaGuard,
+  ],
 })
 export class SupervisaModule {}

@@ -35,6 +35,8 @@ import { TipoObservacion } from './enums/tipo-observacion.enum';
 
 @Injectable()
 export class ObservacionService {
+  private readonly mensajeRecursoNoEncontrado = 'Recurso no encontrado';
+
   constructor(
     @InjectRepository(Observacion)
     private readonly observacionRepo: Repository<Observacion>,
@@ -126,12 +128,7 @@ export class ObservacionService {
     usuario?: UsuarioAutenticado,
   ) {
     await this.assertEstudiante(idUsuarioEstudiante);
-    if (usuario?.rol === NombreRol.TUTOR) {
-      await this.supervisaService.assertTutorSupervisa(
-        usuario.idUsuario,
-        idUsuarioEstudiante,
-      );
-    }
+    await this.assertLecturaPorEstudiante(idUsuarioEstudiante, usuario);
     return this.listarFiltrado({ idUsuarioEstudiante });
   }
 
@@ -155,12 +152,10 @@ export class ObservacionService {
       this.assertDocentePuedeGestionar(observacion.idUsuarioDocente, usuario, {
         lectura: true,
       });
-      if (usuario.rol === NombreRol.TUTOR) {
-        await this.supervisaService.assertTutorSupervisa(
-          usuario.idUsuario,
-          observacion.idUsuarioEstudiante,
-        );
-      }
+      await this.assertLecturaPorEstudiante(
+        observacion.idUsuarioEstudiante,
+        usuario,
+      );
     }
     return observacionPublico(observacion);
   }
@@ -269,6 +264,27 @@ export class ObservacionService {
     });
     if (!estudiante) {
       throw new NotFoundException('Estudiante no encontrado');
+    }
+  }
+
+  private async assertLecturaPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ): Promise<void> {
+    if (!usuario) {
+      return;
+    }
+    if (usuario.rol === NombreRol.ESTUDIANTE) {
+      if (usuario.idUsuario !== idUsuarioEstudiante) {
+        throw new NotFoundException(this.mensajeRecursoNoEncontrado);
+      }
+      return;
+    }
+    if (usuario.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
     }
   }
 

@@ -17,5 +17,6 @@ import { Citacion } from './entities/citacion.entity';
   ],
   controllers: [CitacionController, CitacionTutorController],
   providers: [CitacionService],
+  exports: [CitacionService],
 })
 export class CitacionModule {}

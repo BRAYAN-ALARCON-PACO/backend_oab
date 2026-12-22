@@ -53,7 +53,10 @@ export class InformeVocacionalService {
       return this.listarFiltrado({});
     }
     if (usuario.rol === NombreRol.ESTUDIANTE) {
-      return this.listarFiltrado({ idUsuarioEstudiante: usuario.idUsuario });
+      return this.listarFiltrado({
+        idUsuarioEstudiante: usuario.idUsuario,
+        estado: EstadoInformeVocacional.APROBADO,
+      });
     }
     throw new ForbiddenException(
       'Use la ruta por estudiante para consultar informes vocacionales',
@@ -72,7 +75,49 @@ export class InformeVocacionalService {
   async obtener(idInforme: number, usuario: UsuarioAutenticado) {
     const informe = await this.buscar(idInforme);
     this.assertPuedeConsultarEstudiante(informe.idUsuarioEstudiante, usuario);
+    if (
+      usuario.rol === NombreRol.ESTUDIANTE &&
+      informe.estado !== EstadoInformeVocacional.APROBADO
+    ) {
+      throw new NotFoundException('Informe vocacional no encontrado');
+    }
     return informeVocacionalPublico(informe);
+  }
+
+  async miInformeVocacionalParaEstudiante(idUsuario: number) {
+    await this.assertEstudiante(idUsuario);
+    const ultimo = await this.informeRepo.findOne({
+      where: { idUsuarioEstudiante: idUsuario },
+      relations: RELACIONES_INFORME_VOCACIONAL,
+      order: { fecha: 'DESC', idInforme: 'DESC' },
+    });
+    if (!ultimo) {
+      return { informe: null };
+    }
+    if (ultimo.estado === EstadoInformeVocacional.APROBADO) {
+      return { informe: informeVocacionalPublico(ultimo) };
+    }
+    const estadoPendiente =
+      ultimo.estado === EstadoInformeVocacional.EN_REVISION ||
+      ultimo.estado === EstadoInformeVocacional.RECHAZADO
+        ? ultimo.estado
+        : undefined;
+    return {
+      informe: null,
+      ...(estadoPendiente ? { estadoPendiente } : {}),
+    };
+  }
+
+  async informeAprobadoParaEstudiante(idUsuario: number) {
+    await this.assertEstudiante(idUsuario);
+    return this.informeRepo.findOne({
+      where: {
+        idUsuarioEstudiante: idUsuario,
+        estado: EstadoInformeVocacional.APROBADO,
+      },
+      relations: RELACIONES_INFORME_VOCACIONAL,
+      order: { fecha: 'DESC', idInforme: 'DESC' },
+    });
   }
 
   async actualizar(
