@@ -64,3 +64,29 @@ export function nombreDiaSemanaEnZonaLaPaz(
 export function normalizarNombreDia(nombre: string): string {
   return nombre.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
+
+/** Meses YYYY-MM desde fechaIni hasta fechaFin (inclusive), ordenados. */
+export function mesesEnRango(fechaIni: string, fechaFin: string): string[] {
+  const [y0, m0] = fechaIni.slice(0, 7).split('-').map(Number);
+  const [y1, m1] = fechaFin.slice(0, 7).split('-').map(Number);
+  if (
+    !Number.isInteger(y0) ||
+    !Number.isInteger(m0) ||
+    !Number.isInteger(y1) ||
+    !Number.isInteger(m1)
+  ) {
+    throw new Error('Rango de fechas inválido');
+  }
+  const result: string[] = [];
+  let y = y0;
+  let m = m0;
+  while (y < y1 || (y === y1 && m <= m1)) {
+    result.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return result;
+}

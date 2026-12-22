@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { docenteNombreTutor } from '../../asignacion/dicta/dto/dicta-tutor-publico';
+import {
+  docenteNombreTutor,
+  type BloqueHorarioTutor,
+} from '../../asignacion/dicta/dto/dicta-tutor-publico';
+import { Asesora } from '../../asignacion/asesora/entities/asesora.entity';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { DictaService } from '../../asignacion/dicta/dicta.service';
 import { Comunicado } from '../../aviso/comunicado/entities/comunicado.entity';
@@ -14,6 +18,12 @@ import {
 import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Alerta } from '../../comunicacion/alerta/entities/alerta.entity';
 import { Asistencia } from '../../comunicacion/asistencia/entities/asistencia.entity';
+import {
+  filtrarRegistrosEnRango,
+  mapRegistrosAsistenciaNormalizados,
+  periodoGestionDesdeTrimestres,
+  resumenesAsistenciaPorTrimestre,
+} from '../../comunicacion/asistencia/utils/asistencia-gestion.util';
 import { calcularResumenAsistencia } from '../../comunicacion/asistencia/utils/asistencia-resumen.util';
 import { Citacion } from '../../comunicacion/citacion/entities/citacion.entity';
 import { EstadoCitacion } from '../../comunicacion/citacion/enums/estado-citacion.enum';
@@ -21,7 +31,12 @@ import { Observacion } from '../../comunicacion/observacion/entities/observacion
 import { TipoObservacion } from '../../comunicacion/observacion/enums/tipo-observacion.enum';
 import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
-import type { PanelInicioTutorPublico } from './dto/supervisa-panel-inicio-tutor-publico';
+import type {
+  AsistenciaTrimestreHijoTutor,
+  PanelInicioTutorPublico,
+  RendimientoMesHijoTutor,
+  RendimientoTrimestreHijoTutor,
+} from './dto/supervisa-panel-inicio-tutor-publico';
 import {
   ResumenDashboardTutorPublico,
   ResumenAsistenciaTutor,
@@ -59,19 +74,36 @@ export class SupervisaTutorDashboardService {
     private readonly dictaRepo: Repository<Dicta>,
     @InjectRepository(Comunicado)
     private readonly comunicadoRepo: Repository<Comunicado>,
+    @InjectRepository(Asesora)
+    private readonly asesoraRepo: Repository<Asesora>,
   ) {}
 
   async panelInicioTutor(idTutor: number): Promise<PanelInicioTutorPublico> {
     const anioVigente = anioActualEnZonaLaPaz();
-    const trimestreVigente = await this.resolverTrimestreVigente(anioVigente);
+    const trimestresGestion =
+      await this.listarTrimestresGestion(anioVigente);
+    const trimestreVigente = await this.resolverTrimestreVigente(
+      anioVigente,
+      trimestresGestion,
+    );
     const estudiantes =
       await this.supervisaService.estudiantesDeTutor(idTutor);
     const hijos = await Promise.all(
       estudiantes.map((est) =>
-        this.estadisticasHijoPanelInicio(est, anioVigente, trimestreVigente),
+        this.estadisticasHijoPanelInicio(
+          est,
+          anioVigente,
+          trimestreVigente,
+          trimestresGestion,
+        ),
       ),
     );
-    return { trimestreVigente, hijos };
+    return {
+      gestionActual: anioVigente,
+      trimestreVigente,
+      trimestresGestion,
+      hijos,
+    };
   }
 
   async resumenDashboard(
@@ -105,7 +137,12 @@ export class SupervisaTutorDashboardService {
       };
     }
 
-    const trimestreVigente = await this.resolverTrimestreVigente(anioVigente);
+    const trimestresGestion =
+      await this.listarTrimestresGestion(anioVigente);
+    const trimestreVigente = await this.resolverTrimestreVigente(
+      anioVigente,
+      trimestresGestion,
+    );
     const promedioGeneral =
       trimestreVigente != null
         ? await this.evaluacionService.promedioGeneralInscripcionTrimestre(
@@ -120,10 +157,13 @@ export class SupervisaTutorDashboardService {
       curso,
       trimestreVigente,
       promedioGeneral,
-      resumenAsistencia: await this.calcularResumenAsistencia(
-        idEstudiante,
-        anioVigente,
-      ),
+      resumenAsistencia: (
+        await this.calcularAsistenciaGestionHijo(
+          idEstudiante,
+          anioVigente,
+          trimestresGestion,
+        )
+      ).resumenAsistencia,
       alertasActivas: await this.listarAlertasActivas(
         inscripcion.idInscripcion,
         anioVigente,
@@ -143,6 +183,7 @@ export class SupervisaTutorDashboardService {
     estudiante: EstudianteSupervisadoPublico,
     anioVigente: number,
     trimestreVigente: TrimestreVigenteTutor | null,
+    trimestresGestion: TrimestreVigenteTutor[],
   ) {
     const idEstudiante = estudiante.idEstudiante;
     const inscripcion = await buscarInscripcionVigente(
@@ -151,18 +192,66 @@ export class SupervisaTutorDashboardService {
       RELACIONES_INSCRIPCION_CURSO,
     );
     let promedioGeneral: number | null = null;
+    let rendimientoPorTrimestre: RendimientoTrimestreHijoTutor[] =
+      trimestresGestion.map((tri) => ({
+        idTrimestre: tri.idTrimestre,
+        numero: tri.numero,
+        estado: tri.estado,
+        promedioGeneral: null,
+        materiasEvaluadas: 0,
+      }));
+    let rendimientoPorMes: RendimientoMesHijoTutor[] = [];
+    let asistenciaPorTrimestre: AsistenciaTrimestreHijoTutor[] =
+      trimestresGestion.map((tri) => ({
+        idTrimestre: tri.idTrimestre,
+        numero: tri.numero,
+        estado: tri.estado,
+        presentes: 0,
+        atrasos: 0,
+        faltas: 0,
+        permisos: 0,
+        total: 0,
+        porcentajeAsistencia: 0,
+      }));
+    let resumenAsistencia = this.resumenAsistenciaVacio();
+    let promedioGestionAcumulado: number | null = null;
     let citacionesPendientes = 0;
     let alertasActivas = 0;
 
+    let docenteAsesor: BloqueHorarioTutor['docente'] | null = null;
+    if (estudiante.curso) {
+      docenteAsesor = await this.resolverDocenteAsesorCurso(
+        estudiante.curso.idGrado,
+        estudiante.curso.idParalelo,
+        anioVigente,
+      );
+    }
+
     if (inscripcion) {
-      if (trimestreVigente != null) {
-        promedioGeneral =
-          await this.evaluacionService.promedioGeneralInscripcionTrimestre(
+      rendimientoPorTrimestre = await this.calcularRendimientoPorTrimestre(
+        inscripcion.idInscripcion,
+        inscripcion.idGrado,
+        inscripcion.idParalelo,
+        trimestresGestion,
+      );
+      if (trimestresGestion.length > 0) {
+        const fechaIni = trimestresGestion[0].fechaIni;
+        const fechaFin =
+          trimestresGestion[trimestresGestion.length - 1].fechaFin;
+        rendimientoPorMes =
+          await this.evaluacionService.promediosMensualesInscripcionEnRango(
             inscripcion.idInscripcion,
-            inscripcion.idGrado,
-            inscripcion.idParalelo,
-            trimestreVigente.idTrimestre,
+            fechaIni,
+            fechaFin,
           );
+      }
+      promedioGestionAcumulado =
+        this.promedioGestionDesdeTrimestres(rendimientoPorTrimestre);
+      if (trimestreVigente != null) {
+        const vigente = rendimientoPorTrimestre.find(
+          (item) => item.idTrimestre === trimestreVigente.idTrimestre,
+        );
+        promedioGeneral = vigente?.promedioGeneral ?? null;
       }
       citacionesPendientes = await this.contarCitacionesPendientes(
         inscripcion.idInscripcion,
@@ -172,6 +261,14 @@ export class SupervisaTutorDashboardService {
       ).length;
     }
 
+    const asistenciaGestion = await this.calcularAsistenciaGestionHijo(
+      idEstudiante,
+      anioVigente,
+      trimestresGestion,
+    );
+    resumenAsistencia = asistenciaGestion.resumenAsistencia;
+    asistenciaPorTrimestre = asistenciaGestion.asistenciaPorTrimestre;
+
     return {
       idEstudiante,
       nombre: estudiante.nombre,
@@ -180,11 +277,13 @@ export class SupervisaTutorDashboardService {
       parentesco: estudiante.parentesco,
       esPrincipal: estudiante.esPrincipal,
       curso: estudiante.curso,
+      docenteAsesor,
       promedioGeneral,
-      resumenAsistencia: await this.calcularResumenAsistencia(
-        idEstudiante,
-        anioVigente,
-      ),
+      promedioGestionAcumulado,
+      rendimientoPorTrimestre,
+      rendimientoPorMes,
+      resumenAsistencia,
+      asistenciaPorTrimestre,
       observaciones: await this.contarObservacionesGestion(
         idEstudiante,
         anioVigente,
@@ -196,6 +295,25 @@ export class SupervisaTutorDashboardService {
       citacionesPendientes,
       alertasActivas,
     };
+  }
+
+  private async resolverDocenteAsesorCurso(
+    idGrado: number,
+    idParalelo: number,
+    anioVigente: number,
+  ): Promise<BloqueHorarioTutor['docente'] | null> {
+    const asignaciones = await this.asesoraRepo.find({
+      where: { idGrado, idParalelo },
+      relations: { docente: { usuario: true } },
+      order: { fecha: 'DESC', idUsuarioDocente: 'ASC' },
+    });
+    const vigente = asignaciones.find(
+      (item) => anioDeCadenaFecha(item.fecha) === anioVigente,
+    );
+    if (!vigente?.docente) {
+      return null;
+    }
+    return docenteNombreTutor(vigente.docente);
   }
 
   private async contarObservacionesGestion(
@@ -285,35 +403,114 @@ export class SupervisaTutorDashboardService {
     };
   }
 
-  private async calcularResumenAsistencia(
+  private async calcularAsistenciaGestionHijo(
     idEstudiante: number,
     anioVigente: number,
-  ): Promise<ResumenAsistenciaTutor> {
+    trimestresGestion: TrimestreVigenteTutor[],
+  ): Promise<{
+    resumenAsistencia: ResumenAsistenciaTutor;
+    asistenciaPorTrimestre: AsistenciaTrimestreHijoTutor[];
+  }> {
     const registros = await this.asistenciaRepo.find({
       where: { idUsuarioEstudiante: idEstudiante },
     });
-    return calcularResumenAsistencia(
-      registros.filter((item) => anioDeCadenaFecha(item.fecha) === anioVigente),
+    const normalizados = mapRegistrosAsistenciaNormalizados(registros);
+    const periodo = periodoGestionDesdeTrimestres(trimestresGestion);
+    const delPeriodo = periodo
+      ? filtrarRegistrosEnRango(
+          normalizados,
+          periodo.fechaIni,
+          periodo.fechaFin,
+        )
+      : normalizados.filter(
+          (item) => anioDeCadenaFecha(item.fecha) === anioVigente,
+        );
+    const resumenAsistencia = calcularResumenAsistencia(delPeriodo);
+    const porTri = resumenesAsistenciaPorTrimestre(
+      delPeriodo,
+      trimestresGestion,
+    );
+    const asistenciaPorTrimestre: AsistenciaTrimestreHijoTutor[] = porTri.map(
+      (item) => ({
+        idTrimestre: item.idTrimestre,
+        numero: item.numero,
+        estado: item.estado ?? false,
+        presentes: item.presentes,
+        atrasos: item.atrasos,
+        faltas: item.faltas,
+        permisos: item.permisos,
+        total: item.total,
+        porcentajeAsistencia: item.porcentajeAsistencia,
+      }),
+    );
+    return { resumenAsistencia, asistenciaPorTrimestre };
+  }
+
+  private async listarTrimestresGestion(
+    anioVigente: number,
+  ): Promise<TrimestreVigenteTutor[]> {
+    const trimestres = await this.trimestreRepo.find({
+      order: { numero: 'ASC' },
+    });
+    return trimestres
+      .filter((item) => anioDeCadenaFecha(item.fechaIni) === anioVigente)
+      .map((item) => ({
+        idTrimestre: item.idTrimestre,
+        numero: item.numero,
+        fechaIni: item.fechaIni,
+        fechaFin: item.fechaFin,
+        estado: item.estado,
+      }));
+  }
+
+  private async calcularRendimientoPorTrimestre(
+    idInscripcion: number,
+    idGrado: number,
+    idParalelo: number,
+    trimestresGestion: TrimestreVigenteTutor[],
+  ): Promise<RendimientoTrimestreHijoTutor[]> {
+    return Promise.all(
+      trimestresGestion.map(async (tri) => {
+        const resumen =
+          await this.evaluacionService.resumenNotasInscripcionTrimestre(
+            idInscripcion,
+            idGrado,
+            idParalelo,
+            tri.idTrimestre,
+          );
+        return {
+          idTrimestre: tri.idTrimestre,
+          numero: tri.numero,
+          estado: tri.estado,
+          promedioGeneral: resumen.promedioGeneral,
+          materiasEvaluadas: resumen.materiasEvaluadas,
+        };
+      }),
     );
   }
 
-  private async resolverTrimestreVigente(anioVigente: number) {
-    const trimestres = await this.trimestreRepo.find({
-      order: { numero: 'DESC' },
-    });
-    const deGestion = trimestres.filter(
-      (t) => anioDeCadenaFecha(t.fechaIni) === anioVigente,
-    );
+  private promedioGestionDesdeTrimestres(
+    rendimiento: RendimientoTrimestreHijoTutor[],
+  ): number | null {
+    const notas = rendimiento
+      .map((item) => item.promedioGeneral)
+      .filter((valor): valor is number => valor != null);
+    if (!notas.length) {
+      return null;
+    }
+    return notas.reduce((acc, valor) => acc + valor, 0) / notas.length;
+  }
+
+  private async resolverTrimestreVigente(
+    anioVigente: number,
+    trimestresGestion?: TrimestreVigenteTutor[],
+  ) {
+    const deGestion =
+      trimestresGestion ?? (await this.listarTrimestresGestion(anioVigente));
     if (!deGestion.length) return null;
     const activo = deGestion.find((t) => t.estado);
-    const elegido = activo ?? deGestion[0];
-    return {
-      idTrimestre: elegido.idTrimestre,
-      numero: elegido.numero,
-      fechaIni: elegido.fechaIni,
-      fechaFin: elegido.fechaFin,
-      estado: elegido.estado,
-    };
+    const elegido = activo ?? deGestion[deGestion.length - 1];
+    return elegido;
   }
 
   private async listarAlertasActivas(

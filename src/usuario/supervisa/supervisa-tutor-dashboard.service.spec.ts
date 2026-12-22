@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { Asesora } from '../../asignacion/asesora/entities/asesora.entity';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { DictaService } from '../../asignacion/dicta/dicta.service';
 import { Comunicado } from '../../aviso/comunicado/entities/comunicado.entity';
@@ -41,7 +42,24 @@ describe('SupervisaTutorDashboardService', () => {
     };
     inscripcionRepo = { find: jest.fn() };
     asistenciaRepo = { find: jest.fn() };
-    trimestreRepo = { find: jest.fn().mockResolvedValue([]) };
+    trimestreRepo = {
+      find: jest.fn().mockResolvedValue([
+        {
+          idTrimestre: 1,
+          numero: 1,
+          fechaIni: '2026-02-02',
+          fechaFin: '2026-05-08',
+          estado: false,
+        },
+        {
+          idTrimestre: 3,
+          numero: 3,
+          fechaIni: '2026-09-01',
+          fechaFin: '2026-12-15',
+          estado: true,
+        },
+      ]),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -50,7 +68,16 @@ describe('SupervisaTutorDashboardService', () => {
         { provide: DictaService, useValue: dictaService },
         {
           provide: EvaluacionService,
-          useValue: { promedioGeneralInscripcionTrimestre: jest.fn() },
+          useValue: {
+            promedioGeneralInscripcionTrimestre: jest.fn(),
+            resumenNotasInscripcionTrimestre: jest.fn().mockResolvedValue({
+              promedioGeneral: null,
+              materiasEvaluadas: 0,
+            }),
+            promediosMensualesInscripcionEnRango: jest
+              .fn()
+              .mockResolvedValue([]),
+          },
         },
         { provide: getRepositoryToken(Inscripcion), useValue: inscripcionRepo },
         { provide: getRepositoryToken(Asistencia), useValue: asistenciaRepo },
@@ -73,6 +100,10 @@ describe('SupervisaTutorDashboardService', () => {
         },
         {
           provide: getRepositoryToken(Comunicado),
+          useValue: { find: jest.fn().mockResolvedValue([]) },
+        },
+        {
+          provide: getRepositoryToken(Asesora),
           useValue: { find: jest.fn().mockResolvedValue([]) },
         },
       ],
@@ -145,7 +176,14 @@ describe('SupervisaTutorDashboardService', () => {
         materno: 'Ortiz',
         parentesco: 'Padre',
         esPrincipal: true,
-        curso: { grado: '6°', paralelo: 'A' },
+        curso: {
+          idGrado: 6,
+          idParalelo: 1,
+          grado: '6°',
+          paralelo: 'A',
+          nivel: 'Secundaria',
+          turno: 'mañana',
+        },
       },
     ]);
     inscripcionRepo.find.mockResolvedValue([

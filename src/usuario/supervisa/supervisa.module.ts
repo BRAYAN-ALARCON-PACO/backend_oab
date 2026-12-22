@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { Asesora } from '../../asignacion/asesora/entities/asesora.entity';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { DictaModule } from '../../asignacion/dicta/dicta.module';
 import { Comunicado } from '../../aviso/comunicado/entities/comunicado.entity';
@@ -33,6 +34,7 @@ import { SupervisaTutorDashboardService } from './supervisa-tutor-dashboard.serv
       Trimestre,
       Dicta,
       Comunicado,
+      Asesora,
     ]),
     LogActividadModule,
     forwardRef(() => DictaModule),

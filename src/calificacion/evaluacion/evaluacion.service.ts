@@ -9,6 +9,7 @@ import { FindOptionsWhere, Repository } from 'typeorm';
 import {
   anioActualEnZonaLaPaz,
   anioDeCadenaFecha,
+  mesesEnRango,
 } from '../../common/utils/fecha-la-paz.util';
 import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
@@ -132,6 +133,63 @@ export class EvaluacionService {
       idTrimestre,
     );
     return detalle.promedioGeneral;
+  }
+
+  async resumenNotasInscripcionTrimestre(
+    idInscripcion: number,
+    idGrado: number,
+    idParalelo: number,
+    idTrimestre: number,
+  ): Promise<Pick<DetalleNotasTrimestre, 'promedioGeneral' | 'materiasEvaluadas'>> {
+    const detalle = await this.calcularDetalleNotasTrimestre(
+      idInscripcion,
+      idGrado,
+      idParalelo,
+      idTrimestre,
+    );
+    return {
+      promedioGeneral: detalle.promedioGeneral,
+      materiasEvaluadas: detalle.materiasEvaluadas,
+    };
+  }
+
+  async promediosMensualesInscripcionEnRango(
+    idInscripcion: number,
+    fechaIni: string,
+    fechaFin: string,
+  ): Promise<
+    { mes: string; promedioGeneral: number | null; evaluaciones: number }[]
+  > {
+    const meses = mesesEnRango(fechaIni, fechaFin);
+    const evaluaciones = await this.evaluacionRepo.find({
+      where: { idInscripcion },
+      relations: { actividad: true },
+    });
+    const porMes = new Map<string, number[]>();
+    for (const ev of evaluaciones) {
+      const fecha = ev.actividad?.fecha;
+      if (!fecha || fecha < fechaIni || fecha > fechaFin) {
+        continue;
+      }
+      const mes = fecha.slice(0, 7);
+      const nota = Number(ev.nota);
+      if (!Number.isFinite(nota)) {
+        continue;
+      }
+      const lista = porMes.get(mes) ?? [];
+      lista.push(nota);
+      porMes.set(mes, lista);
+    }
+    return meses.map((mes) => {
+      const notas = porMes.get(mes) ?? [];
+      const promedioGeneral =
+        notas.length > 0
+          ? redondearDosDecimales(
+              notas.reduce((total, nota) => total + nota, 0) / notas.length,
+            )
+          : null;
+      return { mes, promedioGeneral, evaluaciones: notas.length };
+    });
   }
 
   async notasTutorPorEstudiante(
