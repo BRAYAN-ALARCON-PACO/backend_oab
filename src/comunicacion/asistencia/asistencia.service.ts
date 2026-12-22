@@ -35,6 +35,10 @@ import {
 } from './dto/asistencia-tutor-publico';
 import { Asistencia } from './entities/asistencia.entity';
 import { EstadoAsistencia } from './enums/estado-asistencia.enum';
+import {
+  filtrarRegistrosEnRango,
+  periodoGestionDesdeTrimestres,
+} from './utils/asistencia-gestion.util';
 import { calcularResumenAsistencia } from './utils/asistencia-resumen.util';
 
 @Injectable()
@@ -125,23 +129,27 @@ export class AsistenciaService {
       delAnio = delAnio.filter((item) => item.estado === estadoFiltro);
     }
 
-    const registrosDelAnio = registros.filter(
-      (item) => anioDeCadenaFecha(item.fecha) === anioVigente,
-    );
-
-    const resumen = calcularResumenAsistencia(
-      registrosDelAnio.map((item) =>
-        itemAsistenciaTutor(item),
-      ),
-    );
+    const itemsNormalizados = registros.map((item) => itemAsistenciaTutor(item));
 
     const trimestres = await this.listarTrimestresGestionActual(anioVigente);
-    const periodoGestion = this.periodoGestionDesdeTrimestres(trimestres);
+    const periodoGestion = periodoGestionDesdeTrimestres(trimestres);
+
+    const itemsGestion = periodoGestion
+      ? filtrarRegistrosEnRango(
+          itemsNormalizados,
+          periodoGestion.fechaIni,
+          periodoGestion.fechaFin,
+        )
+      : itemsNormalizados.filter(
+          (item) => anioDeCadenaFecha(item.fecha) === anioVigente,
+        );
+
+    const resumen = calcularResumenAsistencia(itemsGestion);
 
     return {
       resumen,
       items: delAnio.map((item) => itemAsistenciaTutor(item)),
-      itemsGestion: registrosDelAnio.map((item) => itemAsistenciaTutor(item)),
+      itemsGestion,
       trimestres,
       periodoGestion,
     };
@@ -161,21 +169,6 @@ export class AsistenciaService {
         fechaIni: item.fechaIni,
         fechaFin: item.fechaFin,
       }));
-  }
-
-  private periodoGestionDesdeTrimestres(
-    trimestres: TrimestreAsistenciaTutor[],
-  ): PeriodoGestionAsistenciaTutor | null {
-    if (!trimestres.length) {
-      return null;
-    }
-    let fechaIni = trimestres[0].fechaIni;
-    let fechaFin = trimestres[0].fechaFin;
-    for (const t of trimestres) {
-      if (t.fechaIni < fechaIni) fechaIni = t.fechaIni;
-      if (t.fechaFin > fechaFin) fechaFin = t.fechaFin;
-    }
-    return { fechaIni, fechaFin };
   }
 
   async listarPorEstudiante(
