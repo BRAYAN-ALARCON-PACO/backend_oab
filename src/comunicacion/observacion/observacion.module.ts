@@ -25,5 +25,6 @@ import { ObservacionService } from './observacion.service';
   ],
   controllers: [ObservacionController, ObservacionTutorController],
   providers: [ObservacionService],
+  exports: [ObservacionService],
 })
 export class ObservacionModule {}

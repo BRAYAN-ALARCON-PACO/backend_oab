@@ -25,5 +25,6 @@ import { Asistencia } from './entities/asistencia.entity';
   ],
   controllers: [AsistenciaController, AsistenciaTutorController],
   providers: [AsistenciaService],
+  exports: [AsistenciaService],
 })
 export class AsistenciaModule {}

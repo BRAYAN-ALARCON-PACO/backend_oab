@@ -43,6 +43,8 @@ import { calcularResumenAsistencia } from './utils/asistencia-resumen.util';
 
 @Injectable()
 export class AsistenciaService {
+  private readonly mensajeRecursoNoEncontrado = 'Recurso no encontrado';
+
   constructor(
     @InjectRepository(Asistencia)
     private readonly asistenciaRepo: Repository<Asistencia>,
@@ -176,12 +178,7 @@ export class AsistenciaService {
     usuario?: UsuarioAutenticado,
   ) {
     await this.assertEstudiante(idUsuarioEstudiante);
-    if (usuario?.rol === NombreRol.TUTOR) {
-      await this.supervisaService.assertTutorSupervisa(
-        usuario.idUsuario,
-        idUsuarioEstudiante,
-      );
-    }
+    await this.assertLecturaPorEstudiante(idUsuarioEstudiante, usuario);
     return this.listarFiltrado({ idUsuarioEstudiante });
   }
 
@@ -191,12 +188,10 @@ export class AsistenciaService {
 
   async obtener(idAsistencia: number, usuario?: UsuarioAutenticado) {
     const asistencia = await this.buscar(idAsistencia);
-    if (usuario?.rol === NombreRol.TUTOR) {
-      await this.supervisaService.assertTutorSupervisa(
-        usuario.idUsuario,
-        asistencia.idUsuarioEstudiante,
-      );
-    }
+    await this.assertLecturaPorEstudiante(
+      asistencia.idUsuarioEstudiante,
+      usuario,
+    );
     return asistenciaPublico(asistencia);
   }
 
@@ -281,6 +276,27 @@ export class AsistenciaService {
     });
     if (!estudiante) {
       throw new NotFoundException('Estudiante no encontrado');
+    }
+  }
+
+  private async assertLecturaPorEstudiante(
+    idUsuarioEstudiante: number,
+    usuario?: UsuarioAutenticado,
+  ): Promise<void> {
+    if (!usuario) {
+      return;
+    }
+    if (usuario.rol === NombreRol.ESTUDIANTE) {
+      if (usuario.idUsuario !== idUsuarioEstudiante) {
+        throw new NotFoundException(this.mensajeRecursoNoEncontrado);
+      }
+      return;
+    }
+    if (usuario.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
     }
   }
 

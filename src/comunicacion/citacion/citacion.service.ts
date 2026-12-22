@@ -28,6 +28,8 @@ import { EstadoCitacion } from './enums/estado-citacion.enum';
 
 @Injectable()
 export class CitacionService {
+  private readonly mensajeRecursoNoEncontrado = 'Recurso no encontrado';
+
   constructor(
     @InjectRepository(Citacion)
     private readonly citacionRepo: Repository<Citacion>,
@@ -247,13 +249,21 @@ export class CitacionService {
     idUsuarioEstudiante: number,
     usuario?: UsuarioAutenticado,
   ): Promise<void> {
-    if (!usuario || usuario.rol !== NombreRol.TUTOR) {
+    if (!usuario) {
       return;
     }
-    await this.supervisaService.assertTutorSupervisa(
-      usuario.idUsuario,
-      idUsuarioEstudiante,
-    );
+    if (usuario.rol === NombreRol.ESTUDIANTE) {
+      if (usuario.idUsuario !== idUsuarioEstudiante) {
+        throw new NotFoundException(this.mensajeRecursoNoEncontrado);
+      }
+      return;
+    }
+    if (usuario.rol === NombreRol.TUTOR) {
+      await this.supervisaService.assertTutorSupervisa(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
+    }
   }
 
   private assertDocentePuedeGestionar(

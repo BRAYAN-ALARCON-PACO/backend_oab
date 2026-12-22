@@ -10,5 +10,6 @@ import { Alerta } from './entities/alerta.entity';
   imports: [TypeOrmModule.forFeature([Alerta, Inscripcion]), SupervisaModule],
   controllers: [AlertaController],
   providers: [AlertaService],
+  exports: [AlertaService],
 })
 export class AlertaModule {}

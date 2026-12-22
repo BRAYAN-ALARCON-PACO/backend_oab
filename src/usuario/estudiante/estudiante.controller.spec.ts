@@ -1,4 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { DictaService } from '../../asignacion/dicta/dicta.service';
+import { ComunicadoService } from '../../aviso/comunicado/comunicado.service';
+import { EvaluacionService } from '../../calificacion/evaluacion/evaluacion.service';
+import { AlertaService } from '../../comunicacion/alerta/alerta.service';
+import { AsistenciaService } from '../../comunicacion/asistencia/asistencia.service';
+import { CitacionService } from '../../comunicacion/citacion/citacion.service';
+import { ObservacionService } from '../../comunicacion/observacion/observacion.service';
+import { SupervisaTutorDashboardService } from '../supervisa/supervisa-tutor-dashboard.service';
 import { EstudianteController } from './estudiante.controller';
 import { EstudianteService } from './estudiante.service';
 
@@ -8,7 +16,17 @@ describe('EstudianteController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [EstudianteController],
-      providers: [{ provide: EstudianteService, useValue: {} }],
+      providers: [
+        { provide: EstudianteService, useValue: {} },
+        { provide: SupervisaTutorDashboardService, useValue: {} },
+        { provide: EvaluacionService, useValue: {} },
+        { provide: DictaService, useValue: {} },
+        { provide: AsistenciaService, useValue: {} },
+        { provide: ObservacionService, useValue: {} },
+        { provide: CitacionService, useValue: {} },
+        { provide: ComunicadoService, useValue: {} },
+        { provide: AlertaService, useValue: {} },
+      ],
     }).compile();
 
     controller = module.get<EstudianteController>(EstudianteController);

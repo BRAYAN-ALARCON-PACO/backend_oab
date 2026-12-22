@@ -111,6 +111,12 @@ export class SupervisaTutorDashboardService {
     idEstudiante: number,
   ): Promise<ResumenDashboardTutorPublico> {
     await this.supervisaService.assertTutorSupervisa(idTutor, idEstudiante);
+    return this.resumenParaEstudiante(idEstudiante);
+  }
+
+  async resumenParaEstudiante(
+    idEstudiante: number,
+  ): Promise<ResumenDashboardTutorPublico> {
     const anioVigente = anioActualEnZonaLaPaz();
     const inscripcion = await buscarInscripcionVigente(
       this.inscripcionRepo,

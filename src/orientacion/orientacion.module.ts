@@ -8,6 +8,7 @@ import { InformeVocacionalModule } from './informe_vocacional/informe_vocacional
 import { OtorgaModule } from './otorga/otorga.module';
 import { AsociaModule } from './asocia/asocia.module';
 import { ApoyaModule } from './apoya/apoya.module';
+import { OrientacionEstudianteModule } from './orientacion-estudiante.module';
 
 @Module({
   imports: [
@@ -20,6 +21,8 @@ import { ApoyaModule } from './apoya/apoya.module';
     OtorgaModule,
     AsociaModule,
     ApoyaModule,
+    OrientacionEstudianteModule,
   ],
+  exports: [OrientacionEstudianteModule, InformeVocacionalModule],
 })
 export class OrientacionModule {}

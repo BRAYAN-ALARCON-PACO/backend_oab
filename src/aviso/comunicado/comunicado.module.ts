@@ -29,5 +29,6 @@ import { Comunicado } from './entities/comunicado.entity';
   ],
   controllers: [ComunicadoController, ComunicadoTutorController],
   providers: [ComunicadoService],
+  exports: [ComunicadoService],
 })
 export class ComunicadoModule {}
