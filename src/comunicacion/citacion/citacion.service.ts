@@ -140,8 +140,18 @@ export class CitacionService {
     return this.listarFiltrado({ idInscripcion: In(ids) });
   }
 
-  async listarPorDocente(idUsuarioDocente: number) {
+  async listarPorDocente(
+    idUsuarioDocente: number,
+    usuario?: UsuarioAutenticado,
+  ) {
     await this.assertDocente(idUsuarioDocente);
+    if (usuario?.rol === NombreRol.DOCENTE) {
+      if (usuario.idUsuario !== idUsuarioDocente) {
+        throw new ForbiddenException(
+          'No puede consultar citaciones de otro docente',
+        );
+      }
+    }
     return this.listarFiltrado({ idUsuarioDocente });
   }
 

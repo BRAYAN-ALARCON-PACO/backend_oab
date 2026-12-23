@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LogActividadModule } from '../../log-actividad/log-actividad.module';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { SupervisaModule } from '../../usuario/supervisa/supervisa.module';
@@ -19,6 +21,8 @@ import { Asistencia } from './entities/asistencia.entity';
       Permiso,
       Supervisa,
       Trimestre,
+      Dicta,
+      Inscripcion,
     ]),
     LogActividadModule,
     SupervisaModule,

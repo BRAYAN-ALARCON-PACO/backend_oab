@@ -29,6 +29,7 @@ import { ComunicacionModule } from './comunicacion/comunicacion.module';
 import { ImagenModule } from './imagen/imagen.module';
 import { AvisoModule } from './aviso/aviso.module';
 import { OrientacionModule } from './orientacion/orientacion.module';
+import { ConsejoModule } from './consejo/consejo.module';
 
 @Module({
   imports: [
@@ -80,6 +81,7 @@ import { OrientacionModule } from './orientacion/orientacion.module';
     }),
     AvisoModule,
     OrientacionModule,
+    ConsejoModule,
   ],
   controllers: [AppController],
   providers: [
