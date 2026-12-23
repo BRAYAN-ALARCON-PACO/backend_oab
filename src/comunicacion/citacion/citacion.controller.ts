@@ -64,8 +64,9 @@ export class CitacionController {
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
   listarPorDocente(
     @Param('idUsuarioDocente', IdPipe) idUsuarioDocente: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.citacionService.listarPorDocente(idUsuarioDocente);
+    return this.citacionService.listarPorDocente(idUsuarioDocente, usuario);
   }
 
   @Get(':id')

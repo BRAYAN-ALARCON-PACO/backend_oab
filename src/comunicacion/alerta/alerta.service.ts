@@ -7,6 +7,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
+import { anioActualEnZonaLaPaz, anioDeCadenaFecha } from '../../common/utils/fecha-la-paz.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { ActualizarAlertaDto, CrearAlertaDto } from './dto/alerta.dto';
@@ -19,6 +21,8 @@ export class AlertaService {
     private readonly alertaRepo: Repository<Alerta>,
     @InjectRepository(Inscripcion)
     private readonly inscripcionRepo: Repository<Inscripcion>,
+    @InjectRepository(Dicta)
+    private readonly dictaRepo: Repository<Dicta>,
     private readonly supervisaService: SupervisaService,
   ) {}
 
@@ -39,12 +43,54 @@ export class AlertaService {
     return this.obtener(guardado.idAlerta);
   }
 
-  async listar() {
+  async listar(usuario?: UsuarioAutenticado) {
+    if (usuario?.rol === NombreRol.DOCENTE) {
+      return this.listarParaDocente(usuario.idUsuario);
+    }
     const alertas = await this.alertaRepo.find({
       relations: RELACIONES_ALERTA,
       order: { fecha: 'DESC', idAlerta: 'DESC' },
     });
     return alertas.map((item) => alertaPublico(item));
+  }
+
+  private async listarParaDocente(idUsuarioDocente: number) {
+    const gestion = anioActualEnZonaLaPaz();
+    const dictas = await this.dictaRepo.find({
+      where: { idUsuarioDocente },
+      select: ['idGrado', 'idParalelo', 'fecha'],
+    });
+    const paralelos = new Set<string>();
+    for (const d of dictas) {
+      if (anioDeCadenaFecha(d.fecha) === gestion) {
+        paralelos.add(`${d.idGrado}:${d.idParalelo}`);
+      }
+    }
+    if (!paralelos.size) {
+      return [];
+    }
+    const inscripciones = await this.inscripcionRepo.find({
+      where: { estado: true },
+      select: ['idInscripcion', 'idGrado', 'idParalelo', 'fecha'],
+    });
+    const ids = inscripciones
+      .filter(
+        (ins) =>
+          anioDeCadenaFecha(ins.fecha) === gestion &&
+          paralelos.has(`${ins.idGrado}:${ins.idParalelo}`),
+      )
+      .map((ins) => ins.idInscripcion);
+    if (!ids.length) {
+      return [];
+    }
+    const alertas = await this.alertaRepo.find({
+      where: { idInscripcion: In(ids) },
+      relations: RELACIONES_ALERTA,
+      order: { fecha: 'DESC', idAlerta: 'DESC' },
+    });
+    return alertas
+      .filter((a) => anioDeCadenaFecha(a.fecha) === gestion)
+      .map((item) => alertaPublico(item));
   }
 
   async listarPorInscripcion(
@@ -169,6 +215,39 @@ export class AlertaService {
         usuario.idUsuario,
         idUsuarioEstudiante,
       );
+      return;
+    }
+    if (usuario.rol === NombreRol.DOCENTE) {
+      await this.assertDocentePuedeVerEstudiante(
+        usuario.idUsuario,
+        idUsuarioEstudiante,
+      );
+    }
+  }
+
+  private async assertDocentePuedeVerEstudiante(
+    idUsuarioDocente: number,
+    idUsuarioEstudiante: number,
+  ): Promise<void> {
+    const gestion = anioActualEnZonaLaPaz();
+    const inscripciones = await this.inscripcionRepo.find({
+      where: { idUsuarioEstudiante, estado: true },
+    });
+    const ins = inscripciones.find(
+      (item) => anioDeCadenaFecha(item.fecha) === gestion,
+    );
+    if (!ins) {
+      throw new NotFoundException(this.mensajeRecursoNoEncontrado);
+    }
+    const dicta = await this.dictaRepo.findOne({
+      where: {
+        idUsuarioDocente,
+        idGrado: ins.idGrado,
+        idParalelo: ins.idParalelo,
+      },
+    });
+    if (!dicta || anioDeCadenaFecha(dicta.fecha) !== gestion) {
+      throw new NotFoundException(this.mensajeRecursoNoEncontrado);
     }
   }
 

@@ -31,6 +31,7 @@ export class AlertaController {
   @Get()
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
   listar(
+    @CurrentUser() usuario: UsuarioAutenticado,
     @Query('fecha', new FechaPipe()) fecha?: string,
     @Query('nivel', new ParseIntPipe({ optional: true })) nivel?: number,
   ) {
@@ -40,7 +41,7 @@ export class AlertaController {
     if (nivel !== undefined) {
       return this.alertaService.listarPorNivel(nivel);
     }
-    return this.alertaService.listar();
+    return this.alertaService.listar(usuario);
   }
 
   @Get('inscripcion/:idInscripcion')

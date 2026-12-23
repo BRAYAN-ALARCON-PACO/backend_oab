@@ -24,3 +24,42 @@ export async function buscarInscripcionVigente(
   }
   return null;
 }
+
+/**
+ * Inscripción activa de una gestión escolar (año calendario America/La_Paz).
+ */
+export async function buscarInscripcionPorGestion(
+  repo: Repository<Inscripcion>,
+  idUsuarioEstudiante: number,
+  gestion: number,
+  relations?: FindOptionsRelations<Inscripcion>,
+): Promise<Inscripcion | null> {
+  const inscripciones = await repo.find({
+    where: { idUsuarioEstudiante, estado: true },
+    ...(relations ? { relations } : {}),
+    order: { fecha: 'DESC', idInscripcion: 'DESC' },
+  });
+  for (const inscripcion of inscripciones) {
+    if (anioDeCadenaFecha(inscripcion.fecha) === gestion) {
+      return inscripcion;
+    }
+  }
+  return null;
+}
+
+export async function listarInscripcionesParaleloGestion(
+  repo: Repository<Inscripcion>,
+  idGrado: number,
+  idParalelo: number,
+  gestion: number,
+  relations?: FindOptionsRelations<Inscripcion>,
+): Promise<Inscripcion[]> {
+  const inscripciones = await repo.find({
+    where: { idGrado, idParalelo, estado: true },
+    ...(relations ? { relations } : {}),
+    order: { idInscripcion: 'ASC' },
+  });
+  return inscripciones.filter(
+    (item) => anioDeCadenaFecha(item.fecha) === gestion,
+  );
+}

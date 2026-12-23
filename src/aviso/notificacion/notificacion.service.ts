@@ -57,6 +57,29 @@ export class NotificacionService {
     return this.listarFiltrado({ idUsuario: usuario.idUsuario });
   }
 
+  async listarMiasEnGestion(
+    usuario: UsuarioAutenticado,
+    gestion: number,
+    tipo?: TipoNotificacion,
+  ) {
+    if (tipo !== undefined && !Object.values(TipoNotificacion).includes(tipo)) {
+      throw new BadRequestException('Tipo de notificación no válido');
+    }
+    const where: FindOptionsWhere<Notificacion> = {
+      idUsuario: usuario.idUsuario,
+    };
+    if (tipo) {
+      where.tipo = tipo;
+    }
+    const registros = await this.notificacionRepo.find({
+      where,
+      order: { fecha: 'DESC', idNotificacion: 'DESC' },
+    });
+    return registros
+      .filter((item) => anioDeCadenaFecha(item.fecha) === gestion)
+      .map((item) => notificacionMiaPublico(item));
+  }
+
   async listarMias(usuario: UsuarioAutenticado, tipo?: TipoNotificacion) {
     if (tipo !== undefined && !Object.values(TipoNotificacion).includes(tipo)) {
       throw new BadRequestException('Tipo de notificación no válido');

@@ -11,8 +11,12 @@ import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.
 import {
   anioActualEnZonaLaPaz,
   anioDeCadenaFecha,
+  fechaCadenaHoyEnZonaLaPaz,
 } from '../../common/utils/fecha-la-paz.util';
 import { Asistencia } from '../asistencia/entities/asistencia.entity';
+import { listarInscripcionesParaleloGestion } from '../../common/utils/inscripcion-vigente.util';
+import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Tutor } from '../../usuario/tutor/entities/tutor.entity';
@@ -42,6 +46,10 @@ export class PermisoService {
     private readonly administradorRepo: Repository<Administrador>,
     @InjectRepository(Asistencia)
     private readonly asistenciaRepo: Repository<Asistencia>,
+    @InjectRepository(Inscripcion)
+    private readonly inscripcionRepo: Repository<Inscripcion>,
+    @InjectRepository(Paralelo)
+    private readonly paraleloRepo: Repository<Paralelo>,
     private readonly supervisaService: SupervisaService,
   ) {}
 
@@ -181,6 +189,168 @@ export class PermisoService {
     });
 
     return { items };
+  }
+
+  private permisoCoincideFiltro(
+    permiso: {
+      fechaInicio: string;
+      fechaFin: string;
+      fechasAsistencia: string[];
+    },
+    filtro?: {
+      fecha?: string;
+      desde?: string;
+      hasta?: string;
+      alcance?: 'todos' | 'vigentes';
+    },
+    hoy?: string,
+  ): boolean {
+    if (filtro?.alcance === 'todos') {
+      return true;
+    }
+    const refHoy = hoy ?? fechaCadenaHoyEnZonaLaPaz();
+    if (!filtro?.fecha && !filtro?.desde && !filtro?.hasta) {
+      if (permiso.fechaFin >= refHoy) return true;
+      return permiso.fechasAsistencia.some((f) => f >= refHoy);
+    }
+    if (filtro.fecha) {
+      if (permiso.fechasAsistencia.includes(filtro.fecha)) return true;
+      return (
+        filtro.fecha >= permiso.fechaInicio && filtro.fecha <= permiso.fechaFin
+      );
+    }
+    const desde = filtro.desde ?? permiso.fechaInicio;
+    const hasta = filtro.hasta ?? permiso.fechaFin;
+    if (permiso.fechaFin < desde || permiso.fechaInicio > hasta) {
+      return false;
+    }
+    if (permiso.fechasAsistencia.length) {
+      return permiso.fechasAsistencia.some(
+        (f) => f >= desde && f <= hasta,
+      );
+    }
+    return true;
+  }
+
+  async permisosDocentePorParalelo(
+    idGrado: number,
+    idParalelo: number,
+    gestion: number,
+    filtro?: {
+      fecha?: string;
+      desde?: string;
+      hasta?: string;
+      alcance?: 'todos' | 'vigentes';
+    },
+  ) {
+    const inscripciones = await listarInscripcionesParaleloGestion(
+      this.inscripcionRepo,
+      idGrado,
+      idParalelo,
+      gestion,
+      { estudiante: { usuario: true } },
+    );
+    const items: {
+      idInscripcion: number;
+      idUsuarioEstudiante: number;
+      nombre: string;
+      permisos: {
+        idPermiso: number;
+        motivo: string;
+        estado: string;
+        fechaInicio: string;
+        fechaFin: string;
+        fechasAsistencia: string[];
+      }[];
+    }[] = [];
+    for (const ins of inscripciones) {
+      const asistencias = await this.asistenciaRepo.find({
+        where: { idUsuarioEstudiante: ins.idUsuarioEstudiante },
+      });
+      const conPermiso = asistencias.filter(
+        (a) =>
+          anioDeCadenaFecha(a.fecha) === gestion && a.idPermiso != null,
+      );
+      const idsPermiso = [
+        ...new Set(conPermiso.map((a) => a.idPermiso!).filter(Boolean)),
+      ];
+      let permisosDetalle: {
+        idPermiso: number;
+        motivo: string;
+        estado: string;
+        fechaInicio: string;
+        fechaFin: string;
+        fechasAsistencia: string[];
+        administrador: {
+          nombre: string;
+          paterno: string;
+          materno: string;
+        } | null;
+      }[] = [];
+      if (idsPermiso.length) {
+        const permisos = await this.permisoRepo.find({
+          where: { idPermiso: In(idsPermiso) },
+          relations: { administrador: { usuario: true } },
+        });
+        permisosDetalle = permisos
+          .map((p) => {
+            const adminUser = p.administrador?.usuario;
+            return {
+              idPermiso: p.idPermiso,
+              motivo: p.motivo,
+              estado: p.estado,
+              fechaInicio: p.fechaInicio,
+              fechaFin: p.fechaFin,
+              fechasAsistencia: conPermiso
+                .filter((a) => a.idPermiso === p.idPermiso)
+                .map((a) => a.fecha)
+                .sort(),
+              administrador: adminUser
+                ? {
+                    nombre: adminUser.nombre,
+                    paterno: adminUser.paterno,
+                    materno: adminUser.materno ?? '',
+                  }
+                : null,
+            };
+          })
+          .filter((p) => p.estado === EstadoPermiso.APROBADO)
+          .filter((p) => this.permisoCoincideFiltro(p, filtro));
+      }
+      if (!permisosDetalle.length) {
+        continue;
+      }
+      const usuario = ins.estudiante?.usuario;
+      items.push({
+        idInscripcion: ins.idInscripcion,
+        idUsuarioEstudiante: ins.idUsuarioEstudiante,
+        nombre: usuario
+          ? [usuario.paterno, usuario.materno, usuario.nombre]
+              .filter(Boolean)
+              .join(' ')
+              .trim()
+          : '',
+        permisos: permisosDetalle,
+      });
+    }
+    const paralelo = await this.paraleloRepo.findOne({
+      where: { idGrado, idParalelo },
+      relations: { grado: true },
+    });
+    return {
+      gestion,
+      idGrado,
+      idParalelo,
+      curso: paralelo
+        ? {
+            idGrado,
+            idParalelo,
+            grado: paralelo.grado?.nombre ?? '',
+            paralelo: paralelo.nombre,
+          }
+        : { idGrado, idParalelo, grado: '', paralelo: '' },
+      items,
+    };
   }
 
   async listarPorTutor(idUsuarioTutor: number, usuario: UsuarioAutenticado) {

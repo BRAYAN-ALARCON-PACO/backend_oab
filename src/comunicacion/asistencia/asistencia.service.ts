@@ -12,7 +12,9 @@ import {
   anioActualEnZonaLaPaz,
   anioDeCadenaFecha,
 } from '../../common/utils/fecha-la-paz.util';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
@@ -56,6 +58,10 @@ export class AsistenciaService {
     private readonly supervisaRepo: Repository<Supervisa>,
     @InjectRepository(Trimestre)
     private readonly trimestreRepo: Repository<Trimestre>,
+    @InjectRepository(Dicta)
+    private readonly dictaRepo: Repository<Dicta>,
+    @InjectRepository(Inscripcion)
+    private readonly inscripcionRepo: Repository<Inscripcion>,
     private readonly supervisaService: SupervisaService,
   ) {}
 
@@ -297,6 +303,29 @@ export class AsistenciaService {
         usuario.idUsuario,
         idUsuarioEstudiante,
       );
+      return;
+    }
+    if (usuario.rol === NombreRol.DOCENTE) {
+      const gestion = anioActualEnZonaLaPaz();
+      const inscripciones = await this.inscripcionRepo.find({
+        where: { idUsuarioEstudiante, estado: true },
+      });
+      const ins = inscripciones.find(
+        (item) => anioDeCadenaFecha(item.fecha) === gestion,
+      );
+      if (!ins) {
+        throw new NotFoundException(this.mensajeRecursoNoEncontrado);
+      }
+      const dicta = await this.dictaRepo.findOne({
+        where: {
+          idUsuarioDocente: usuario.idUsuario,
+          idGrado: ins.idGrado,
+          idParalelo: ins.idParalelo,
+        },
+      });
+      if (!dicta || anioDeCadenaFecha(dicta.fecha) !== gestion) {
+        throw new NotFoundException(this.mensajeRecursoNoEncontrado);
+      }
     }
   }
 

@@ -18,6 +18,12 @@ export type BloqueHorarioTutor = {
     paterno: string;
     materno: string;
   };
+  curso: {
+    idGrado: number;
+    idParalelo: number;
+    grado: string;
+    paralelo: string;
+  };
 };
 
 export type HorarioTutorPublico = {
@@ -29,6 +35,7 @@ export const RELACIONES_DICTA_TUTOR = {
   dia: true,
   materia: true,
   docente: { usuario: true },
+  paralelo: { grado: true },
 } as const;
 
 export function docenteNombreTutor(
@@ -56,5 +63,11 @@ export function bloqueHorarioTutorDesdeDicta(
       cargaHoraria: registro.materia?.cargaHoraria ?? 0,
     },
     docente: docenteNombreTutor(registro.docente),
+    curso: {
+      idGrado: registro.idGrado,
+      idParalelo: registro.idParalelo,
+      grado: registro.paralelo?.grado?.nombre ?? '',
+      paralelo: registro.paralelo?.nombre ?? '',
+    },
   };
 }

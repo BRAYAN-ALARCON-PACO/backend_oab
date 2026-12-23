@@ -153,6 +153,20 @@ export class EvaluacionService {
     };
   }
 
+  async detalleNotasTrimestreInscripcion(
+    idInscripcion: number,
+    idGrado: number,
+    idParalelo: number,
+    idTrimestre: number,
+  ): Promise<DetalleNotasTrimestre> {
+    return this.calcularDetalleNotasTrimestre(
+      idInscripcion,
+      idGrado,
+      idParalelo,
+      idTrimestre,
+    );
+  }
+
   async promediosMensualesInscripcionEnRango(
     idInscripcion: number,
     fechaIni: string,
