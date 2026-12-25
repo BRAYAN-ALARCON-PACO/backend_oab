@@ -26,8 +26,11 @@ export class AsistenciaController {
 
   @Post()
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
-  crear(@Body() dto: CrearAsistenciaDto) {
-    return this.asistenciaService.crear(dto);
+  crear(
+    @Body() dto: CrearAsistenciaDto,
+    @CurrentUser() usuario: UsuarioAutenticado,
+  ) {
+    return this.asistenciaService.crear(dto, usuario);
   }
 
   @Get()
@@ -65,8 +68,9 @@ export class AsistenciaController {
   actualizar(
     @Param('id', IdPipe) id: number,
     @Body() dto: ActualizarAsistenciaDto,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.asistenciaService.actualizar(id, dto);
+    return this.asistenciaService.actualizar(id, dto, usuario);
   }
 
   @Delete(':id')

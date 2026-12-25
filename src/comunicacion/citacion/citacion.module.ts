@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
-import { Docente } from '../../usuario/docente/entities/docente.entity';
+import { Usuario } from '../../usuario/entities/usuario.entity';
 import { LogActividadModule } from '../../log-actividad/log-actividad.module';
 import { SupervisaModule } from '../../usuario/supervisa/supervisa.module';
 import { CitacionController } from './citacion.controller';
@@ -11,7 +11,7 @@ import { Citacion } from './entities/citacion.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Citacion, Inscripcion, Docente]),
+    TypeOrmModule.forFeature([Citacion, Inscripcion, Usuario]),
     LogActividadModule,
     SupervisaModule,
   ],

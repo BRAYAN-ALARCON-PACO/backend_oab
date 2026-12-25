@@ -3,4 +3,5 @@ export enum NombreRol {
   DOCENTE = 'docente',
   ESTUDIANTE = 'estudiante',
   TUTOR = 'tutor',
+  PSICOLOGO = 'psicologo',
 }

@@ -1,4 +1,3 @@
-import { docenteNombreTutor } from '../../../asignacion/dicta/dto/dicta-tutor-publico';
 import { EstadoCitacion } from '../enums/estado-citacion.enum';
 import { Citacion } from '../entities/citacion.entity';
 
@@ -17,7 +16,7 @@ export type CitacionTutorPublico = {
 };
 
 export const RELACIONES_CITACION_TUTOR = {
-  docente: { usuario: true },
+  emisor: true,
 } as const;
 
 export function citacionTutorItem(citacion: Citacion): CitacionTutorItem {
@@ -28,6 +27,10 @@ export function citacionTutorItem(citacion: Citacion): CitacionTutorItem {
     fechaEmision: citacion.fechaEmision,
     fechaCita: citacion.fechaCita,
     estado: citacion.estado,
-    docente: docenteNombreTutor(citacion.docente),
+    docente: {
+      nombre: citacion.emisor?.nombre ?? '',
+      paterno: citacion.emisor?.paterno ?? '',
+      materno: citacion.emisor?.materno ?? '',
+    },
   };
 }

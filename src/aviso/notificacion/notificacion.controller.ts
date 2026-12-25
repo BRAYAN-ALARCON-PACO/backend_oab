@@ -1,23 +1,19 @@
 import {
-  Body,
   Controller,
   Delete,
   Get,
   Param,
   Patch,
-  Post,
   Query,
+  ParseIntPipe,
+  ParseBoolPipe,
 } from '@nestjs/common';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
-import { FechaPipe } from '../../common/pipes/fecha.pipe';
 import { IdPipe } from '../../common/pipes/id.pipe';
-import {
-  ActualizarNotificacionDto,
-  CrearNotificacionDto,
-} from './dto/notificacion.dto';
 import { TipoNotificacion } from './enums/tipo-notificacion.enum';
 import { NotificacionService } from './notificacion.service';
 
@@ -25,95 +21,44 @@ import { NotificacionService } from './notificacion.service';
 export class NotificacionController {
   constructor(private readonly notificacionService: NotificacionService) {}
 
-  @Post()
-  @Roles(NombreRol.ADMINISTRADOR)
-  crear(@Body() dto: CrearNotificacionDto) {
-    return this.notificacionService.crear(dto);
+  @Get('mias/contador')
+  @Throttle({ default: { limit: 120, ttl: 60000 } })
+  contadorMias(@CurrentUser() usuario: UsuarioAutenticado) {
+    return this.notificacionService.contadorNoLeidas(usuario);
   }
 
-  @Get()
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
-  listar(
-    @CurrentUser() usuario: UsuarioAutenticado,
-    @Query('fecha', new FechaPipe()) fecha?: string,
-    @Query('tipo') tipo?: TipoNotificacion,
-  ) {
-    if (fecha) {
-      return this.notificacionService.listarPorFecha(fecha, usuario);
-    }
-    if (tipo) {
-      return this.notificacionService.listarPorTipo(tipo, usuario);
-    }
-    return this.notificacionService.listar(usuario);
+  @Patch('mias/leer-todas')
+  leerTodasMias(@CurrentUser() usuario: UsuarioAutenticado) {
+    return this.notificacionService.leerTodas(usuario);
   }
 
   @Get('mias')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
+  @SkipThrottle()
   listarMias(
     @CurrentUser() usuario: UsuarioAutenticado,
     @Query('tipo') tipo?: TipoNotificacion,
+    @Query('soloNoLeidas', new ParseBoolPipe({ optional: true }))
+    soloNoLeidas?: boolean,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
   ) {
-    return this.notificacionService.listarMias(usuario, tipo);
+    return this.notificacionService.listarMias(usuario, {
+      tipo,
+      soloNoLeidas,
+      limit,
+    });
   }
 
-  @Get('usuario/:idUsuario')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
-  listarPorUsuario(
-    @Param('idUsuario', IdPipe) idUsuario: number,
-    @CurrentUser() usuario: UsuarioAutenticado,
-  ) {
-    return this.notificacionService.listarPorUsuario(idUsuario, usuario);
-  }
-
-  @Get(':id')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
-  obtener(
+  @Patch(':id/leida')
+  marcarLeida(
     @Param('id', IdPipe) id: number,
     @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.notificacionService.obtener(id, usuario);
-  }
-
-  @Patch(':id')
-  @Roles(NombreRol.ADMINISTRADOR)
-  actualizar(
-    @Param('id', IdPipe) id: number,
-    @Body() dto: ActualizarNotificacionDto,
-  ) {
-    return this.notificacionService.actualizar(id, dto);
+    return this.notificacionService.marcarLeida(id, usuario);
   }
 
   @Delete(':id')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
-  eliminar(
-    @Param('id', IdPipe) id: number,
-    @CurrentUser() usuario: UsuarioAutenticado,
-  ) {
-    return this.notificacionService.eliminar(id, usuario);
+  @Roles(NombreRol.ADMINISTRADOR)
+  eliminar(@Param('id', IdPipe) id: number) {
+    return this.notificacionService.eliminar(id);
   }
 }

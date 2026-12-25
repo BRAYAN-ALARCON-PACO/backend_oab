@@ -4,6 +4,9 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
 import { Permiso } from '../permiso/entities/permiso.entity';
@@ -40,7 +43,16 @@ describe('AsistenciaService (acceso tutor)', () => {
           provide: getRepositoryToken(Trimestre),
           useValue: { find: jest.fn().mockResolvedValue([]) },
         },
-        { provide: SupervisaService, useValue: supervisaService },
+        { provide: getRepositoryToken(Dicta), useValue: {} },
+        { provide: getRepositoryToken(Inscripcion), useValue: {} },
+        {
+          provide: SupervisaService,
+          useValue: {
+            ...supervisaService,
+            idsTutoresDeEstudiante: jest.fn().mockResolvedValue([]),
+          },
+        },
+        provideEventEmitterMock(),
       ],
     }).compile();
 

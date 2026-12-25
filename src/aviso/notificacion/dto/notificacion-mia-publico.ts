@@ -16,7 +16,7 @@ export function notificacionMiaPublico(
     idNotificacion: notificacion.idNotificacion,
     tipo: notificacion.tipo,
     titulo: notificacion.titulo,
-    fecha: notificacion.fecha,
+    fecha: String(notificacion.fecha),
     mensaje: notificacion.mensaje,
   };
 }

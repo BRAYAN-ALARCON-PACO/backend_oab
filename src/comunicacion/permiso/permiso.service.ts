@@ -18,6 +18,12 @@ import { listarInscripcionesParaleloGestion } from '../../common/utils/inscripci
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  NOTIFICACION_EVENTOS,
+  type PermisoResueltoPayload,
+  type PermisoSolicitadoPayload,
+} from '../../aviso/notificacion/notificacion.events';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Tutor } from '../../usuario/tutor/entities/tutor.entity';
 import { ActualizarPermisoDto, CrearPermisoDto } from './dto/permiso.dto';
@@ -51,6 +57,7 @@ export class PermisoService {
     @InjectRepository(Paralelo)
     private readonly paraleloRepo: Repository<Paralelo>,
     private readonly supervisaService: SupervisaService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async crear(dto: CrearPermisoDto, usuario: UsuarioAutenticado) {
@@ -59,17 +66,36 @@ export class PermisoService {
     this.assertRangoFechas(dto.fechaInicio, dto.fechaFin);
     this.assertFechasEnGestionActual(dto.fechaInicio, dto.fechaFin);
 
+    const esAdmin = usuario.rol === NombreRol.ADMINISTRADOR;
     const guardado = await this.permisoRepo.save(
       this.permisoRepo.create({
         motivo: dto.motivo,
         urlEvidencia: dto.urlEvidencia,
         fechaInicio: dto.fechaInicio,
         fechaFin: dto.fechaFin,
-        estado: EstadoPermiso.PENDIENTE,
+        estado: esAdmin ? EstadoPermiso.APROBADO : EstadoPermiso.PENDIENTE,
         idUsuarioTutor,
-        idUsuarioAdministrador: null,
+        idUsuarioAdministrador: esAdmin ? usuario.idUsuario : null,
+        fechaResolucion: esAdmin
+          ? fechaCadenaHoyEnZonaLaPaz()
+          : null,
       }),
     );
+    if (esAdmin) {
+      const tutores = await this.tutoresVinculadosPermiso(guardado);
+      this.eventEmitter.emit(NOTIFICACION_EVENTOS.PERMISO_RESUELTO, {
+        idPermiso: guardado.idPermiso,
+        idUsuarioTutor,
+        motivo: dto.motivo,
+        aprobado: true,
+        idsUsuario: tutores.length ? tutores : [idUsuarioTutor],
+      } satisfies PermisoResueltoPayload);
+    } else {
+      this.eventEmitter.emit(NOTIFICACION_EVENTOS.PERMISO_SOLICITADO, {
+        idPermiso: guardado.idPermiso,
+        motivo: dto.motivo,
+      } satisfies PermisoSolicitadoPayload);
+    }
     return this.obtener(guardado.idPermiso, usuario);
   }
 
@@ -402,6 +428,14 @@ export class PermisoService {
       permiso.fechaFin = dto.fechaFin;
     }
     if (dto.estado !== undefined) {
+      if (
+        dto.estado === EstadoPermiso.RECHAZADO &&
+        !(dto.motivoRechazo?.trim() || permiso.motivoRechazo?.trim())
+      ) {
+        throw new BadRequestException(
+          'Debe indicar el motivo de rechazo del permiso',
+        );
+      }
       permiso.estado = dto.estado;
       if (
         dto.estado === EstadoPermiso.APROBADO ||
@@ -409,12 +443,32 @@ export class PermisoService {
       ) {
         await this.assertAdministrador(usuario.idUsuario);
         permiso.idUsuarioAdministrador = usuario.idUsuario;
+        permiso.fechaResolucion = new Date().toISOString().slice(0, 10);
+        if (dto.estado === EstadoPermiso.RECHAZADO && dto.motivoRechazo) {
+          permiso.motivoRechazo = dto.motivoRechazo.trim();
+        }
       } else if (dto.estado === EstadoPermiso.PENDIENTE) {
         permiso.idUsuarioAdministrador = null;
+        permiso.fechaResolucion = null;
+        permiso.motivoRechazo = null;
       }
+    }
+    if (dto.motivoRechazo !== undefined && dto.estado === undefined) {
+      permiso.motivoRechazo = dto.motivoRechazo?.trim() || null;
     }
 
     await this.permisoRepo.save(permiso);
+    if (
+      dto.estado === EstadoPermiso.APROBADO ||
+      dto.estado === EstadoPermiso.RECHAZADO
+    ) {
+      this.eventEmitter.emit(NOTIFICACION_EVENTOS.PERMISO_RESUELTO, {
+        idPermiso: permiso.idPermiso,
+        idUsuarioTutor: permiso.idUsuarioTutor,
+        motivo: permiso.motivo,
+        aprobado: dto.estado === EstadoPermiso.APROBADO,
+      } satisfies PermisoResueltoPayload);
+    }
     return this.obtener(idPermiso, usuario);
   }
 
@@ -470,6 +524,21 @@ export class PermisoService {
       throw new NotFoundException('Permiso no encontrado');
     }
     return permiso;
+  }
+
+  private async tutoresVinculadosPermiso(permiso: Permiso): Promise<number[]> {
+    const tutores = new Set<number>([permiso.idUsuarioTutor]);
+    const asis = await this.asistenciaRepo.find({
+      where: { idPermiso: permiso.idPermiso },
+      select: ['idUsuarioEstudiante'],
+    });
+    for (const a of asis) {
+      const ids = await this.supervisaService.idsTutoresDeEstudiante(
+        a.idUsuarioEstudiante,
+      );
+      ids.forEach((id) => tutores.add(id));
+    }
+    return [...tutores];
   }
 
   private async assertTutor(idUsuarioTutor: number): Promise<void> {

@@ -24,6 +24,11 @@ export const ROLES_INICIALES: Array<{
     nombre: NombreRol.TUTOR,
     descripcion: 'Consulta el seguimiento académico del estudiante a su cargo',
   },
+  {
+    nombre: NombreRol.PSICOLOGO,
+    descripcion:
+      'Administra el test vocacional y el catálogo de carreras, y revisa y aprueba los informes de orientación',
+  },
 ];
 
 export interface UsuarioSeedDef {
@@ -59,13 +64,13 @@ export const USUARIOS: UsuarioSeedDef[] = [
     cambioPswd: false,
   },
   {
-    key: 'admin.psicologo',
-    username: 'admin.psicologo',
+    key: 'psicologo.orientador',
+    username: 'psi.orientador',
     ci: '1000003',
     nombre: 'Marco',
     paterno: 'Quispe',
     materno: 'Flores',
-    rol: NombreRol.ADMINISTRADOR,
+    rol: NombreRol.PSICOLOGO,
     cambioPswd: false,
   },
   {

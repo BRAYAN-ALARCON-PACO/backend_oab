@@ -15,6 +15,7 @@ import { Administrador } from '../administrador/entities/administrador.entity';
 import { Docente } from '../docente/entities/docente.entity';
 import { Estudiante } from '../estudiante/entities/estudiante.entity';
 import { Tutor } from '../tutor/entities/tutor.entity';
+import { Psicologo } from '../psicologo/entities/psicologo.entity';
 
 @Entity('usuario')
 export class Usuario {
@@ -43,6 +44,9 @@ export class Usuario {
   @Column({ name: 'cambio_pswd', default: true })
   cambioPswd: boolean;
 
+  @Column({ name: 'activo', default: true })
+  activo: boolean;
+
   @ManyToOne(() => Rol, { nullable: false })
   @JoinColumn({ name: 'id_rol' })
   rol: Rol;
@@ -58,6 +62,9 @@ export class Usuario {
 
   @OneToOne(() => Tutor, (tutor) => tutor.usuario)
   tutor?: Tutor | null;
+
+  @OneToOne(() => Psicologo, (psicologo) => psicologo.usuario)
+  psicologo?: Psicologo | null;
 
   @OneToMany(() => LogActividad, (log) => log.usuario)
   logsActividad: LogActividad[];

@@ -19,6 +19,9 @@ export class Materia {
   @Column({ name: 'carga_horaria', type: 'smallint' })
   cargaHoraria: number;
 
+  @Column({ name: 'activo', default: true })
+  activo: boolean;
+
   @OneToMany(() => Dicta, (dicta) => dicta.materia)
   dictas: Dicta[];
 

@@ -1,3 +1,4 @@
+import { CargoAdministrador } from '../enums/cargo-administrador.enum';
 import { NombreRol } from '../enums/nombre-rol.enum';
 
 export interface UsuarioAutenticado {
@@ -9,4 +10,5 @@ export interface UsuarioAutenticado {
   ci: string;
   cambioPswd: boolean;
   rol: NombreRol;
+  cargoAdministrador?: CargoAdministrador;
 }

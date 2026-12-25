@@ -7,6 +7,8 @@ import { AsistenciaService } from '../../comunicacion/asistencia/asistencia.serv
 import { CitacionService } from '../../comunicacion/citacion/citacion.service';
 import { ObservacionService } from '../../comunicacion/observacion/observacion.service';
 import { SupervisaTutorDashboardService } from '../supervisa/supervisa-tutor-dashboard.service';
+import { InformeVocacionalService } from '../../orientacion/informe_vocacional/informe_vocacional.service';
+import { OrientacionEstudianteService } from '../../orientacion/orientacion-estudiante.service';
 import { EstudianteController } from './estudiante.controller';
 import { EstudianteService } from './estudiante.service';
 
@@ -26,6 +28,8 @@ describe('EstudianteController', () => {
         { provide: CitacionService, useValue: {} },
         { provide: ComunicadoService, useValue: {} },
         { provide: AlertaService, useValue: {} },
+        { provide: OrientacionEstudianteService, useValue: {} },
+        { provide: InformeVocacionalService, useValue: {} },
       ],
     }).compile();
 

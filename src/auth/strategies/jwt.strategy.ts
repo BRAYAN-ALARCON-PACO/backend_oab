@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Request } from 'express';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ACCESS_TOKEN_COOKIE } from '../../common/constants/auth.constants';
+import { CargoAdministrador } from '../../common/enums/cargo-administrador.enum';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { AccessPayload } from '../../common/interfaces/payload-jwt.interface';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
@@ -17,11 +18,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
         (request: Request) => {
           const token: unknown = request?.cookies?.[ACCESS_TOKEN_COOKIE];
           return typeof token === 'string' ? token : null;
         },
-        ExtractJwt.fromAuthHeaderAsBearerToken(),
       ]),
       ignoreExpiration: false,
       secretOrKey: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
@@ -41,6 +42,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!usuario.rol?.activo) {
       throw new UnauthorizedException('El rol del usuario está inactivo');
     }
+    if (usuario.activo === false) {
+      throw new UnauthorizedException('El usuario está inactivo');
+    }
+    const rol = usuario.rol.nombre as NombreRol;
+    let cargoAdministrador: CargoAdministrador | undefined;
+    if (rol === NombreRol.ADMINISTRADOR && usuario.administrador) {
+      cargoAdministrador = usuario.administrador.cargo;
+    }
     return {
       idUsuario: usuario.idUsuario,
       username: usuario.username,
@@ -49,7 +58,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       materno: usuario.materno,
       ci: usuario.ci,
       cambioPswd: usuario.cambioPswd,
-      rol: usuario.rol.nombre as NombreRol,
+      rol,
+      cargoAdministrador,
     };
   }
 }

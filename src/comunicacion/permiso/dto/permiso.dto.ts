@@ -86,4 +86,9 @@ export class ActualizarPermisoDto {
     message: 'El estado debe ser PENDIENTE, APROBADO o RECHAZADO',
   })
   estado?: EstadoPermiso;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  motivoRechazo?: string | null;
 }

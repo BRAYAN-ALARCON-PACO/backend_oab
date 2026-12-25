@@ -74,6 +74,7 @@ export class EvaluacionService {
       dto.idInscripcion,
       dto.idActividad,
     );
+    await this.assertTrimestreAbiertoPorActividad(actividad.idActividad);
     this.assertParaleloCoincide(inscripcion, actividad);
     this.assertNotaValida(dto.nota, actividad);
 
@@ -279,6 +280,7 @@ export class EvaluacionService {
     if (!actividad) {
       throw new NotFoundException('Actividad no encontrada');
     }
+    await this.assertTrimestreAbiertoPorActividad(actividad.idActividad);
     this.assertNotaValida(dto.nota, actividad);
 
     evaluacion.nota = dto.nota.toFixed(2);
@@ -552,6 +554,25 @@ export class EvaluacionService {
     if (nota > maximo) {
       throw new BadRequestException(
         `La nota no puede superar el puntaje máximo de la actividad (${maximo})`,
+      );
+    }
+  }
+
+  private async assertTrimestreAbiertoPorActividad(
+    idActividad: number,
+  ): Promise<void> {
+    const actividad = await this.actividadRepo.findOne({
+      where: { idActividad },
+    });
+    if (!actividad) {
+      return;
+    }
+    const trimestre = await this.trimestreRepo.findOne({
+      where: { idTrimestre: actividad.idTrimestre },
+    });
+    if (trimestre && !trimestre.estado) {
+      throw new BadRequestException(
+        'El trimestre está cerrado; no se pueden modificar notas',
       );
     }
   }

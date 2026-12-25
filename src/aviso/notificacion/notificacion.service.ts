@@ -1,210 +1,198 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
-import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
-import {
-  anioActualEnZonaLaPaz,
-  anioDeCadenaFecha,
-} from '../../common/utils/fecha-la-paz.util';
+import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { Usuario } from '../../usuario/entities/usuario.entity';
-import {
-  ActualizarNotificacionDto,
-  CrearNotificacionDto,
-} from './dto/notificacion.dto';
-import { notificacionMiaPublico } from './dto/notificacion-mia-publico';
-import {
-  notificacionPublico,
-  RELACIONES_NOTIFICACION,
-} from './dto/notificacion-publico';
+import { anioActualEnZonaLaPaz } from '../../common/utils/fecha-la-paz.util';
+import { CrearNotificacionInterna } from './dto/crear-notificacion-interna';
 import { Notificacion } from './entities/notificacion.entity';
 import { TipoNotificacion } from './enums/tipo-notificacion.enum';
+import { NotificacionEnriquecimientoService } from './notificacion-enriquecimiento.service';
+
+const LOTE_USUARIOS = 200;
 
 @Injectable()
 export class NotificacionService {
+  private readonly logger = new Logger(NotificacionService.name);
+
   constructor(
     @InjectRepository(Notificacion)
     private readonly notificacionRepo: Repository<Notificacion>,
     @InjectRepository(Usuario)
     private readonly usuarioRepo: Repository<Usuario>,
+    private readonly enriquecimiento: NotificacionEnriquecimientoService,
   ) {}
 
-  async crear(dto: CrearNotificacionDto) {
-    await this.assertUsuario(dto.idUsuario);
-
-    const guardado = await this.notificacionRepo.save(
-      this.notificacionRepo.create({
-        tipo: dto.tipo,
-        titulo: dto.titulo,
-        fecha: dto.fecha,
-        mensaje: dto.mensaje,
-        idUsuario: dto.idUsuario,
-      }),
-    );
-    const notificacion = await this.buscar(guardado.idNotificacion);
-    return notificacionPublico(notificacion);
+  /** API interna v2: no lanza al caller. */
+  async notificar(
+    idsUsuario: number[],
+    datos: CrearNotificacionInterna,
+    manager?: EntityManager,
+  ): Promise<void> {
+    try {
+      await this.crearParaVarios(idsUsuario, datos, manager);
+    } catch (err) {
+      this.logger.warn(
+        `notificar(${datos.tipo}): ${err instanceof Error ? err.message : err}`,
+      );
+    }
   }
 
-  async listar(usuario: UsuarioAutenticado) {
-    if (usuario.rol === NombreRol.ADMINISTRADOR) {
-      return this.listarFiltrado({});
+  async idsUsuariosActivosPorRol(nombreRol: NombreRol): Promise<number[]> {
+    const filas = await this.usuarioRepo.find({
+      where: { activo: true, rol: { nombre: nombreRol } },
+      relations: ['rol'],
+      select: { idUsuario: true },
+    });
+    return filas.map((u) => u.idUsuario);
+  }
+
+  async crear(
+    idUsuario: number,
+    datos: CrearNotificacionInterna,
+    manager?: EntityManager,
+  ) {
+    const repo = manager
+      ? manager.getRepository(Notificacion)
+      : this.notificacionRepo;
+    const usuarioRepo = manager
+      ? manager.getRepository(Usuario)
+      : this.usuarioRepo;
+    const usuario = await usuarioRepo.findOne({
+      where: { idUsuario },
+      select: { idUsuario: true, activo: true },
+    });
+    if (!usuario || usuario.activo === false) {
+      return null;
     }
-    return this.listarFiltrado({ idUsuario: usuario.idUsuario });
+    return repo.save(
+      repo.create({
+        tipo: datos.tipo,
+        titulo: datos.titulo.slice(0, 150),
+        mensaje: datos.mensaje,
+        idReferencia: datos.idReferencia ?? null,
+        idUsuario,
+        esLeida: false,
+      }),
+    );
+  }
+
+  async crearParaVarios(
+    idsUsuario: number[],
+    datos: CrearNotificacionInterna,
+    manager?: EntityManager,
+  ) {
+    const unicos = [...new Set(idsUsuario.filter((id) => id > 0))];
+    if (unicos.length === 0) {
+      return [];
+    }
+    const usuarioRepo = manager
+      ? manager.getRepository(Usuario)
+      : this.usuarioRepo;
+    const repo = manager
+      ? manager.getRepository(Notificacion)
+      : this.notificacionRepo;
+    const guardadas: Notificacion[] = [];
+    for (let i = 0; i < unicos.length; i += LOTE_USUARIOS) {
+      const tramo = unicos.slice(i, i + LOTE_USUARIOS);
+      const activos = await usuarioRepo.find({
+        where: { idUsuario: In(tramo), activo: true },
+        select: { idUsuario: true },
+      });
+      if (activos.length === 0) {
+        continue;
+      }
+      const filas = activos.map((u) =>
+        repo.create({
+          tipo: datos.tipo,
+          titulo: datos.titulo.slice(0, 150),
+          mensaje: datos.mensaje,
+          idReferencia: datos.idReferencia ?? null,
+          idUsuario: u.idUsuario,
+          esLeida: false,
+        }),
+      );
+      guardadas.push(...(await repo.save(filas)));
+    }
+    return guardadas;
+  }
+
+  async listarMias(
+    usuario: UsuarioAutenticado,
+    opts: {
+      soloNoLeidas?: boolean;
+      tipo?: TipoNotificacion;
+      limit?: number;
+    },
+  ) {
+    const gestion = anioActualEnZonaLaPaz();
+    const limit = Math.min(100, Math.max(1, opts.limit ?? 50));
+    const qb = this.notificacionRepo
+      .createQueryBuilder('n')
+      .where('n.id_usuario = :idUsuario', { idUsuario: usuario.idUsuario })
+      .andWhere(`EXTRACT(YEAR FROM n.fecha) = :gestion`, { gestion })
+      .orderBy('n.id_notificacion', 'DESC');
+    if (opts.soloNoLeidas) {
+      qb.andWhere('n.es_leida = false');
+    }
+    if (opts.tipo) {
+      if (!Object.values(TipoNotificacion).includes(opts.tipo)) {
+        throw new BadRequestException('Tipo de notificación no válido');
+      }
+      qb.andWhere('n.tipo = :tipo', { tipo: opts.tipo });
+    }
+    const items = await qb.take(limit).getMany();
+    return this.enriquecimiento.enriquecer(items);
+  }
+
+  async contadorNoLeidas(usuario: UsuarioAutenticado) {
+    const noLeidas = await this.notificacionRepo.count({
+      where: { idUsuario: usuario.idUsuario, esLeida: false },
+    });
+    return { noLeidas };
+  }
+
+  async leerTodas(usuario: UsuarioAutenticado) {
+    const result = await this.notificacionRepo.update(
+      { idUsuario: usuario.idUsuario, esLeida: false },
+      { esLeida: true },
+    );
+    return { actualizadas: result.affected ?? 0 };
+  }
+
+  async marcarLeida(id: number, usuario: UsuarioAutenticado) {
+    const notificacion = await this.notificacionRepo.findOne({
+      where: { idNotificacion: id, idUsuario: usuario.idUsuario },
+    });
+    if (!notificacion) {
+      throw new NotFoundException('Notificación no encontrada');
+    }
+    if (!notificacion.esLeida) {
+      notificacion.esLeida = true;
+      await this.notificacionRepo.save(notificacion);
+    }
+    return { idNotificacion: notificacion.idNotificacion, esLeida: true };
+  }
+
+  async eliminar(idNotificacion: number) {
+    const result = await this.notificacionRepo.delete({ idNotificacion });
+    if (!result.affected) {
+      throw new NotFoundException('Notificación no encontrada');
+    }
+    return { eliminada: true };
   }
 
   async listarMiasEnGestion(
     usuario: UsuarioAutenticado,
-    gestion: number,
+    _gestion: number,
     tipo?: TipoNotificacion,
   ) {
-    if (tipo !== undefined && !Object.values(TipoNotificacion).includes(tipo)) {
-      throw new BadRequestException('Tipo de notificación no válido');
-    }
-    const where: FindOptionsWhere<Notificacion> = {
-      idUsuario: usuario.idUsuario,
-    };
-    if (tipo) {
-      where.tipo = tipo;
-    }
-    const registros = await this.notificacionRepo.find({
-      where,
-      order: { fecha: 'DESC', idNotificacion: 'DESC' },
-    });
-    return registros
-      .filter((item) => anioDeCadenaFecha(item.fecha) === gestion)
-      .map((item) => notificacionMiaPublico(item));
-  }
-
-  async listarMias(usuario: UsuarioAutenticado, tipo?: TipoNotificacion) {
-    if (tipo !== undefined && !Object.values(TipoNotificacion).includes(tipo)) {
-      throw new BadRequestException('Tipo de notificación no válido');
-    }
-    const anioVigente = anioActualEnZonaLaPaz();
-    const where: FindOptionsWhere<Notificacion> = {
-      idUsuario: usuario.idUsuario,
-    };
-    if (tipo) {
-      where.tipo = tipo;
-    }
-    const registros = await this.notificacionRepo.find({
-      where,
-      order: { fecha: 'DESC', idNotificacion: 'DESC' },
-    });
-    return registros
-      .filter((item) => anioDeCadenaFecha(item.fecha) === anioVigente)
-      .map((item) => notificacionMiaPublico(item));
-  }
-
-  async listarPorUsuario(idUsuario: number, usuario: UsuarioAutenticado) {
-    this.assertPuedeConsultarUsuario(idUsuario, usuario);
-    return this.listarFiltrado({ idUsuario });
-  }
-
-  async listarPorTipo(tipo: TipoNotificacion, usuario: UsuarioAutenticado) {
-    if (!Object.values(TipoNotificacion).includes(tipo)) {
-      throw new BadRequestException('Tipo de notificación no válido');
-    }
-    if (usuario.rol === NombreRol.ADMINISTRADOR) {
-      return this.listarFiltrado({ tipo });
-    }
-    return this.listarFiltrado({ tipo, idUsuario: usuario.idUsuario });
-  }
-
-  async listarPorFecha(fecha: string, usuario: UsuarioAutenticado) {
-    if (usuario.rol === NombreRol.ADMINISTRADOR) {
-      return this.listarFiltrado({ fecha });
-    }
-    return this.listarFiltrado({ fecha, idUsuario: usuario.idUsuario });
-  }
-
-  async obtener(idNotificacion: number, usuario: UsuarioAutenticado) {
-    const notificacion = await this.buscar(idNotificacion);
-    this.assertPuedeConsultarUsuario(notificacion.idUsuario, usuario);
-    return notificacionPublico(notificacion);
-  }
-
-  async actualizar(idNotificacion: number, dto: ActualizarNotificacionDto) {
-    const notificacion = await this.notificacionRepo.findOne({
-      where: { idNotificacion },
-    });
-    if (!notificacion) {
-      throw new NotFoundException('Notificación no encontrada');
-    }
-
-    if (dto.tipo !== undefined) {
-      notificacion.tipo = dto.tipo;
-    }
-    if (dto.titulo !== undefined) {
-      notificacion.titulo = dto.titulo;
-    }
-    if (dto.fecha !== undefined) {
-      notificacion.fecha = dto.fecha;
-    }
-    if (dto.mensaje !== undefined) {
-      notificacion.mensaje = dto.mensaje;
-    }
-
-    await this.notificacionRepo.save(notificacion);
-    return notificacionPublico(await this.buscar(idNotificacion));
-  }
-
-  async eliminar(idNotificacion: number, usuario: UsuarioAutenticado) {
-    const notificacion = await this.buscar(idNotificacion);
-    if (
-      usuario.rol !== NombreRol.ADMINISTRADOR &&
-      usuario.idUsuario !== notificacion.idUsuario
-    ) {
-      throw new ForbiddenException(
-        'No puede eliminar notificaciones de otro usuario',
-      );
-    }
-    await this.notificacionRepo.remove(notificacion);
-    return { message: 'Notificación eliminada' };
-  }
-
-  private async listarFiltrado(where: FindOptionsWhere<Notificacion>) {
-    const registros = await this.notificacionRepo.find({
-      where,
-      relations: RELACIONES_NOTIFICACION,
-      order: { fecha: 'DESC', idNotificacion: 'DESC' },
-    });
-    return registros.map((item) => notificacionPublico(item));
-  }
-
-  private async buscar(idNotificacion: number): Promise<Notificacion> {
-    const notificacion = await this.notificacionRepo.findOne({
-      where: { idNotificacion },
-      relations: RELACIONES_NOTIFICACION,
-    });
-    if (!notificacion) {
-      throw new NotFoundException('Notificación no encontrada');
-    }
-    return notificacion;
-  }
-
-  private async assertUsuario(idUsuario: number): Promise<void> {
-    const existe = await this.usuarioRepo.exist({ where: { idUsuario } });
-    if (!existe) {
-      throw new NotFoundException('Usuario no encontrado');
-    }
-  }
-
-  private assertPuedeConsultarUsuario(
-    idUsuario: number,
-    usuario: UsuarioAutenticado,
-  ): void {
-    if (
-      usuario.rol !== NombreRol.ADMINISTRADOR &&
-      usuario.idUsuario !== idUsuario
-    ) {
-      throw new ForbiddenException(
-        'No tiene permiso para consultar notificaciones de otro usuario',
-      );
-    }
+    return this.listarMias(usuario, { tipo, limit: 50 });
   }
 }

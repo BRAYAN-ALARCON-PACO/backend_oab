@@ -1,9 +1,10 @@
 import {
+  BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
-  BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import bcrypt from 'bcrypt';
@@ -15,7 +16,10 @@ import { esViolacionUnica } from '../common/utils/db-error';
 import { generarPasswordTemporal } from '../common/utils/password.util';
 import { LogActividadService } from '../log-actividad/log-actividad.service';
 import { Rol } from '../rol/entities/rol.entity';
-import { ActualizarUsuarioDto, CrearUsuarioDto } from './dto/usuario.dto';
+import {
+  ActualizarUsuarioDto,
+  CrearUsuarioDto,
+} from './dto/usuario.dto';
 import { Usuario } from './entities/usuario.entity';
 import { usuarioPublico } from './usuario-publico';
 
@@ -25,6 +29,7 @@ const RELACIONES_USUARIO = {
   docente: true,
   estudiante: true,
   tutor: true,
+  psicologo: true,
 } as const;
 
 @Injectable()
@@ -39,7 +44,7 @@ export class UsuarioService {
     manager: EntityManager,
     datos: CrearUsuarioDto,
     nombreRol: NombreRol,
-  ): Promise<Usuario> {
+  ): Promise<{ usuario: Usuario; passwordTemporal: string }> {
     const rol = await manager.findOne(Rol, { where: { nombre: nombreRol } });
     if (!rol || !rol.activo) {
       throw new BadRequestException(
@@ -51,19 +56,21 @@ export class UsuarioService {
     const ci = datos.ci.trim().toUpperCase();
     await this.assertUnicos(manager, username, ci);
 
+    const passwordTemporal = generarPasswordTemporal();
     const usuario = manager.create(Usuario, {
       nombre: datos.nombre.trim(),
       paterno: datos.paterno.trim(),
       materno: datos.materno?.trim() || null,
       username,
-      password: await bcrypt.hash(datos.password, BCRYPT_ROUNDS),
+      password: await bcrypt.hash(passwordTemporal, BCRYPT_ROUNDS),
       ci,
       cambioPswd: true,
       rol,
     });
 
     try {
-      return await manager.save(usuario);
+      const guardado = await manager.save(usuario);
+      return { usuario: guardado, passwordTemporal };
     } catch (error) {
       if (esViolacionUnica(error)) {
         throw new ConflictException('El username o el CI ya están registrados');
@@ -102,7 +109,6 @@ export class UsuarioService {
     if (datos.materno !== undefined) {
       usuario.materno = datos.materno?.trim() || null;
     }
-
     try {
       return await manager.save(usuario);
     } catch (error) {
@@ -111,6 +117,40 @@ export class UsuarioService {
       }
       throw error;
     }
+  }
+
+  async actualizarEstado(
+    idUsuario: number,
+    estado: boolean,
+    actor: { idUsuario: number },
+  ) {
+    if (idUsuario === actor.idUsuario && !estado) {
+      throw new ForbiddenException('No puede desactivar su propia cuenta');
+    }
+    const usuario = await this.buscarPorId(idUsuario);
+    const eraActivo = usuario.activo !== false;
+    if (!estado && usuario.rol.nombre === NombreRol.ADMINISTRADOR && eraActivo) {
+      const activos = await this.usuarioRepo.count({
+        where: {
+          activo: true,
+          rol: { nombre: NombreRol.ADMINISTRADOR },
+        },
+      });
+      if (activos <= 1) {
+        throw new ForbiddenException(
+          'Debe haber al menos un administrador activo',
+        );
+      }
+    }
+    usuario.activo = estado;
+    await this.usuarioRepo.save(usuario);
+    const afectado = await this.buscarPorId(idUsuario);
+    this.logActividad.registrar({
+      idUsuario: actor.idUsuario,
+      accion: estado ? AccionLog.ACTIVAR_USUARIO : AccionLog.DESACTIVAR_USUARIO,
+      detalle: `Usuario afectado id=${afectado.idUsuario} username=${afectado.username}`,
+    });
+    return usuarioPublico(afectado);
   }
 
   listar() {
@@ -143,17 +183,20 @@ export class UsuarioService {
     return this.obtener(actualizado.idUsuario);
   }
 
-  async resetearPassword(idUsuario: number) {
-    await this.buscarPorId(idUsuario);
+  async resetearPassword(
+    idUsuario: number,
+    actor: { idUsuario: number },
+  ) {
+    const afectado = await this.buscarPorId(idUsuario);
     const passwordTemporal = generarPasswordTemporal();
     await this.usuarioRepo.update(idUsuario, {
       password: await bcrypt.hash(passwordTemporal, BCRYPT_ROUNDS),
       cambioPswd: true,
     });
     this.logActividad.registrar({
-      idUsuario,
+      idUsuario: actor.idUsuario,
       accion: AccionLog.RESET_PASSWORD,
-      detalle: 'Un administrador generó una contraseña temporal',
+      detalle: `Usuario afectado id=${afectado.idUsuario} username=${afectado.username}`,
     });
     return {
       message:
@@ -211,7 +254,14 @@ export class UsuarioService {
   buscarParaAutenticacion(idUsuario: number): Promise<Usuario | null> {
     return this.usuarioRepo.findOne({
       where: { idUsuario },
-      relations: { rol: true },
+      relations: {
+        rol: true,
+        administrador: true,
+        docente: true,
+        estudiante: true,
+        tutor: true,
+        psicologo: true,
+      },
     });
   }
 

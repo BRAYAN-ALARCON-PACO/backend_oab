@@ -1,10 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
-import { Docente } from '../../usuario/docente/entities/docente.entity';
+import { Usuario } from '../../usuario/entities/usuario.entity';
 import { Citacion } from './entities/citacion.entity';
 import { NotFoundException } from '@nestjs/common';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { CitacionService } from './citacion.service';
 
@@ -30,8 +31,15 @@ describe('CitacionService', () => {
         CitacionService,
         { provide: getRepositoryToken(Citacion), useValue: citacionRepo },
         { provide: getRepositoryToken(Inscripcion), useValue: inscripcionRepo },
-        { provide: getRepositoryToken(Docente), useValue: {} },
-        { provide: SupervisaService, useValue: supervisaService },
+        { provide: getRepositoryToken(Usuario), useValue: { findOne: jest.fn() } },
+        {
+          provide: SupervisaService,
+          useValue: {
+            ...supervisaService,
+            idsTutoresDeEstudiante: jest.fn().mockResolvedValue([]),
+          },
+        },
+        provideEventEmitterMock(),
       ],
     }).compile();
 

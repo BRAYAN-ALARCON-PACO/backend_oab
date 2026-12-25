@@ -18,8 +18,9 @@ export function configureNestApp(app: NestExpressApplication): void {
     }),
   );
   app.use(cookieParser());
-  if (config.get<string>('NODE_ENV') === 'production') {
-    app.set('trust proxy', 1);
+  const saltosProxy = Number(config.get('TRUST_PROXY') ?? 0);
+  if (saltosProxy > 0) {
+    app.set('trust proxy', saltosProxy);
   }
 
   const frontend = config.get<string>('FRONTEND_URL') ?? '';

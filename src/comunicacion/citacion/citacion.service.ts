@@ -14,7 +14,12 @@ import {
 } from '../../common/utils/fecha-la-paz.util';
 import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
-import { Docente } from '../../usuario/docente/entities/docente.entity';
+import { Usuario } from '../../usuario/entities/usuario.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  NOTIFICACION_EVENTOS,
+  type CitacionProgramadaPayload,
+} from '../../aviso/notificacion/notificacion.events';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { ActualizarCitacionDto, CrearCitacionDto } from './dto/citacion.dto';
 import { citacionPublico, RELACIONES_CITACION } from './dto/citacion-publico';
@@ -35,15 +40,30 @@ export class CitacionService {
     private readonly citacionRepo: Repository<Citacion>,
     @InjectRepository(Inscripcion)
     private readonly inscripcionRepo: Repository<Inscripcion>,
-    @InjectRepository(Docente)
-    private readonly docenteRepo: Repository<Docente>,
+    @InjectRepository(Usuario)
+    private readonly usuarioRepo: Repository<Usuario>,
     private readonly supervisaService: SupervisaService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
+  private emitCitacionProgramada(
+    idCitacion: number,
+    idInscripcion: number,
+    objetivo: string,
+    motivo: string,
+  ) {
+    this.eventEmitter.emit(NOTIFICACION_EVENTOS.CITACION_PROGRAMADA, {
+      idCitacion,
+      idInscripcion,
+      objetivo,
+      motivo,
+    } satisfies CitacionProgramadaPayload);
+  }
+
   async crear(dto: CrearCitacionDto, usuario: UsuarioAutenticado) {
-    const idUsuarioDocente = this.resolverIdDocente(dto, usuario);
+    const idUsuarioEmisor = this.resolverIdEmisor(dto, usuario);
     await this.assertInscripcionActiva(dto.idInscripcion);
-    await this.assertDocente(idUsuarioDocente);
+    await this.assertEmisor(idUsuarioEmisor);
     this.assertRangoFechas(dto.fechaEmision, dto.fechaCita);
 
     const guardado = await this.citacionRepo.save(
@@ -54,8 +74,14 @@ export class CitacionService {
         fechaCita: dto.fechaCita,
         estado: dto.estado ?? EstadoCitacion.PROGRAMADA,
         idInscripcion: dto.idInscripcion,
-        idUsuarioDocente,
+        idUsuarioEmisor,
       }),
+    );
+    this.emitCitacionProgramada(
+      guardado.idCitacion,
+      dto.idInscripcion,
+      dto.objetivo,
+      dto.motivo,
     );
     return this.obtener(guardado.idCitacion, usuario);
   }
@@ -141,18 +167,18 @@ export class CitacionService {
   }
 
   async listarPorDocente(
-    idUsuarioDocente: number,
+    idUsuarioEmisor: number,
     usuario?: UsuarioAutenticado,
   ) {
-    await this.assertDocente(idUsuarioDocente);
+    await this.assertEmisor(idUsuarioEmisor);
     if (usuario?.rol === NombreRol.DOCENTE) {
-      if (usuario.idUsuario !== idUsuarioDocente) {
+      if (usuario.idUsuario !== idUsuarioEmisor) {
         throw new ForbiddenException(
           'No puede consultar citaciones de otro docente',
         );
       }
     }
-    return this.listarFiltrado({ idUsuarioDocente });
+    return this.listarFiltrado({ idUsuarioEmisor });
   }
 
   async listarPorFechaCita(fechaCita: string) {
@@ -162,7 +188,7 @@ export class CitacionService {
   async obtener(idCitacion: number, usuario?: UsuarioAutenticado) {
     const citacion = await this.buscar(idCitacion);
     if (usuario) {
-      this.assertDocentePuedeGestionar(citacion.idUsuarioDocente, usuario, {
+      this.assertEmisorPuedeGestionar(citacion.idUsuarioEmisor, usuario, {
         lectura: true,
       });
       const inscripcion = await this.assertInscripcion(citacion.idInscripcion);
@@ -185,7 +211,7 @@ export class CitacionService {
     if (!citacion) {
       throw new NotFoundException('Citación no encontrada');
     }
-    this.assertDocentePuedeGestionar(citacion.idUsuarioDocente, usuario);
+    this.assertEmisorPuedeGestionar(citacion.idUsuarioEmisor, usuario);
 
     const fechaEmision = dto.fechaEmision ?? citacion.fechaEmision;
     const fechaCita = dto.fechaCita ?? citacion.fechaCita;
@@ -200,6 +226,7 @@ export class CitacionService {
     if (dto.fechaEmision !== undefined) {
       citacion.fechaEmision = dto.fechaEmision;
     }
+    const fechaCitaAnterior = citacion.fechaCita;
     if (dto.fechaCita !== undefined) {
       citacion.fechaCita = dto.fechaCita;
     }
@@ -208,12 +235,23 @@ export class CitacionService {
     }
 
     await this.citacionRepo.save(citacion);
+    if (
+      dto.fechaCita !== undefined &&
+      dto.fechaCita !== fechaCitaAnterior
+    ) {
+      this.emitCitacionProgramada(
+        citacion.idCitacion,
+        citacion.idInscripcion,
+        citacion.objetivo,
+        citacion.motivo,
+      );
+    }
     return this.obtener(idCitacion, usuario);
   }
 
   async eliminar(idCitacion: number, usuario: UsuarioAutenticado) {
     const citacion = await this.buscar(idCitacion);
-    this.assertDocentePuedeGestionar(citacion.idUsuarioDocente, usuario);
+    this.assertEmisorPuedeGestionar(citacion.idUsuarioEmisor, usuario);
     await this.citacionRepo.remove(citacion);
     return { message: 'Citación eliminada' };
   }
@@ -240,19 +278,20 @@ export class CitacionService {
     return citacion;
   }
 
-  private resolverIdDocente(
-    dto: CrearCitacionDto,
+  private resolverIdEmisor(
+    _dto: CrearCitacionDto,
     usuario: UsuarioAutenticado,
   ): number {
-    if (usuario.rol === NombreRol.DOCENTE) {
+    if (
+      usuario.rol === NombreRol.DOCENTE ||
+      usuario.rol === NombreRol.ADMINISTRADOR ||
+      usuario.rol === NombreRol.PSICOLOGO
+    ) {
       return usuario.idUsuario;
     }
-    if (dto.idUsuarioDocente === undefined) {
-      throw new BadRequestException(
-        'Debe indicar el docente al registrar la citación',
-      );
-    }
-    return dto.idUsuarioDocente;
+    throw new ForbiddenException(
+      'No tiene permiso para registrar citaciones',
+    );
   }
 
   private async assertLecturaPorEstudiante(
@@ -276,13 +315,19 @@ export class CitacionService {
     }
   }
 
-  private assertDocentePuedeGestionar(
-    idUsuarioDocente: number,
+  private assertEmisorPuedeGestionar(
+    idUsuarioEmisor: number,
     usuario: UsuarioAutenticado,
     opciones: { lectura?: boolean } = {},
   ): void {
+    if (
+      usuario.rol === NombreRol.ADMINISTRADOR ||
+      usuario.rol === NombreRol.PSICOLOGO
+    ) {
+      return;
+    }
     if (usuario.rol === NombreRol.DOCENTE) {
-      if (usuario.idUsuario !== idUsuarioDocente) {
+      if (usuario.idUsuario !== idUsuarioEmisor) {
         throw new ForbiddenException(
           opciones.lectura
             ? 'No tiene permiso para consultar citaciones de otro docente'
@@ -311,12 +356,12 @@ export class CitacionService {
     }
   }
 
-  private async assertDocente(idUsuarioDocente: number): Promise<void> {
-    const docente = await this.docenteRepo.findOne({
-      where: { idUsuarioDocente },
+  private async assertEmisor(idUsuarioEmisor: number): Promise<void> {
+    const u = await this.usuarioRepo.findOne({
+      where: { idUsuario: idUsuarioEmisor, activo: true },
     });
-    if (!docente) {
-      throw new NotFoundException('Docente no encontrado');
+    if (!u) {
+      throw new NotFoundException('Usuario emisor no encontrado');
     }
   }
 

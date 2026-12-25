@@ -1,5 +1,4 @@
 import { inscripcionPublico } from '../../../inscripcion/dto/inscripcion-publico';
-import { perfilDocente } from '../../../usuario/usuario-publico';
 import { Citacion } from '../entities/citacion.entity';
 
 export const RELACIONES_CITACION = {
@@ -7,7 +6,7 @@ export const RELACIONES_CITACION = {
     estudiante: { usuario: { rol: true } },
     paralelo: { grado: { nivel: true } },
   },
-  docente: { usuario: { rol: true } },
+  emisor: { rol: true },
 } as const;
 
 export function citacionPublico(citacion: Citacion) {
@@ -19,14 +18,24 @@ export function citacionPublico(citacion: Citacion) {
     fechaCita: citacion.fechaCita,
     estado: citacion.estado,
     idInscripcion: citacion.idInscripcion,
-    idUsuarioDocente: citacion.idUsuarioDocente,
+    idUsuarioEmisor: citacion.idUsuarioEmisor,
+    idUsuarioDocente: citacion.idUsuarioEmisor,
     ...(citacion.inscripcion
       ? {
           inscripcion: inscripcionPublico(citacion.inscripcion),
         }
       : {}),
-    ...(citacion.docente?.usuario
-      ? { docente: perfilDocente(citacion.docente) }
+    ...(citacion.emisor
+      ? {
+          nombreEmisor: [
+            citacion.emisor.nombre,
+            citacion.emisor.paterno,
+            citacion.emisor.materno,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .trim(),
+        }
       : {}),
   };
 }

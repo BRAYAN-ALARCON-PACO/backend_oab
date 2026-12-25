@@ -1,4 +1,5 @@
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { EstadoInscripcion } from '../../inscripcion/enums/estado-inscripcion.enum';
 import { findOrCreate } from './find-or-create';
 import { FECHAS } from './fechas';
 import { Seeder } from './seeder.interface';
@@ -26,11 +27,11 @@ export const inscripcionSeeder: Seeder = {
         Inscripcion,
         {
           idUsuarioEstudiante: idEst,
-          estado: true,
+          estado: EstadoInscripcion.ACTIVA,
         },
         {
           fecha: FECHAS.inscripcion,
-          estado: true,
+          estado: EstadoInscripcion.ACTIVA,
           idUsuarioEstudiante: idEst,
           idGrado: ref.idGrado,
           idParalelo: ref.idParalelo,

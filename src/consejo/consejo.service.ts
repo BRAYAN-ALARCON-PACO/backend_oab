@@ -14,6 +14,7 @@ import {
 import { In } from 'typeorm';
 import { Trimestre } from '../estructura/trimestre/entities/trimestre.entity';
 import { Inscripcion } from '../inscripcion/entities/inscripcion.entity';
+import { EstadoInscripcion } from '../inscripcion/enums/estado-inscripcion.enum';
 import { UMBRAL_CONSEJO } from './consejo.constants';
 import {
   ActualizarConsejoReporteDto,
@@ -80,7 +81,7 @@ export class ConsejoService {
     }
 
     const todasInscripciones = await this.inscripcionRepo.find({
-      where: { estado: true },
+      where: { estado: EstadoInscripcion.ACTIVA },
       relations: { estudiante: { usuario: true } },
     });
     const inscripcionesGestion = todasInscripciones.filter(

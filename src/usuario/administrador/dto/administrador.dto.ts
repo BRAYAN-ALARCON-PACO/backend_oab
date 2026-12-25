@@ -1,15 +1,13 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { CargoAdministrador } from '../../../common/enums/cargo-administrador.enum';
 import { ActualizarUsuarioDto, CrearUsuarioDto } from '../../dto/usuario.dto';
 
 export class CrearAdministradorDto extends CrearUsuarioDto {
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
-  @IsString()
-  @IsNotEmpty({ message: 'El cargo es obligatorio' })
-  @MaxLength(150)
-  cargo!: string;
+  @IsEnum(CargoAdministrador, {
+    message: 'El cargo debe ser DIRECCION o SECRETARIA',
+  })
+  cargo!: CargoAdministrador;
 
   @Transform(({ value }: { value: unknown }) => {
     if (value === null || value === undefined) return value;
@@ -24,14 +22,11 @@ export class CrearAdministradorDto extends CrearUsuarioDto {
 }
 
 export class ActualizarAdministradorDto extends ActualizarUsuarioDto {
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
   @IsOptional()
-  @IsString()
-  @IsNotEmpty({ message: 'El cargo no puede estar vacío' })
-  @MaxLength(150)
-  cargo?: string;
+  @IsEnum(CargoAdministrador, {
+    message: 'El cargo debe ser DIRECCION o SECRETARIA',
+  })
+  cargo?: CargoAdministrador;
 
   @Transform(({ value }: { value: unknown }) => {
     if (value === null || value === undefined) return value;

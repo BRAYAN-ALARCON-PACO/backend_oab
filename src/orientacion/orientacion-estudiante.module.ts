@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { InformeVocacional } from './informe_vocacional/entities/informe_vocacional.entity';
 import { Materia } from '../estructura/materia/entities/materia.entity';
 import { Asocia } from './asocia/entities/asocia.entity';
 import { Carrera } from './carrera/entities/carrera.entity';
@@ -21,6 +22,7 @@ import { Test } from './test/entities/test.entity';
       Asocia,
       Materia,
       Carrera,
+      InformeVocacional,
     ]),
   ],
   providers: [OrientacionEstudianteService],

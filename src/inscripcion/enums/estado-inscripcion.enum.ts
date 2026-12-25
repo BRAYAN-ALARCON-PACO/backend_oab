@@ -1,0 +1,8 @@
+export enum EstadoInscripcion {
+  ACTIVA = 'ACTIVA',
+  PROMOVIDO = 'PROMOVIDO',
+  REPROBADO = 'REPROBADO',
+  RETIRADO = 'RETIRADO',
+  EGRESADO = 'EGRESADO',
+  TRASLADADO = 'TRASLADADO',
+}

@@ -1,8 +1,5 @@
-import {
-  BadRequestException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { DUMMY_BCRYPT_HASH } from '../common/constants/auth.constants';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -10,22 +7,20 @@ import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
 import { AccionLog } from '../common/enums/accion-log.enum';
-import { LogActividadService } from '../log-actividad/log-actividad.service';
 import { NombreRol } from '../common/enums/nombre-rol.enum';
+import { CargoAdministrador } from '../common/enums/cargo-administrador.enum';
+import { LogActividadService } from '../log-actividad/log-actividad.service';
 import {
   AccessPayload,
   RefreshPayload,
 } from '../common/interfaces/payload-jwt.interface';
 import { UsuarioAutenticado } from '../common/interfaces/usuario-autenticado.interface';
-import { AdministradorService } from '../usuario/administrador/administrador.service';
-import { DocenteService } from '../usuario/docente/docente.service';
-import { EstudianteService } from '../usuario/estudiante/estudiante.service';
-import { TutorService } from '../usuario/tutor/tutor.service';
 import { Usuario } from '../usuario/entities/usuario.entity';
 import { usuarioPublico } from '../usuario/usuario-publico';
 import { UsuarioService } from '../usuario/usuario.service';
-import { RegisterDto } from './dto/auth.dto';
 import { RefreshToken } from './entities/refresh-token.entity';
+import type { Request } from 'express';
+import { ACCESS_TOKEN_COOKIE } from '../common/constants/auth.constants';
 import { tiempoExpiracionMs } from './auth-cookie';
 
 @Injectable()
@@ -36,25 +31,34 @@ export class AuthService {
     @InjectRepository(RefreshToken)
     private readonly refreshTokenRepo: Repository<RefreshToken>,
     private readonly usuarioService: UsuarioService,
-    private readonly administradorService: AdministradorService,
-    private readonly docenteService: DocenteService,
-    private readonly estudianteService: EstudianteService,
-    private readonly tutorService: TutorService,
     private readonly logActividad: LogActividadService,
   ) {}
 
-  async validateUser(username: string, password: string): Promise<Usuario> {
+  async validateUser(
+    username: string,
+    password: string,
+    ip?: string,
+  ): Promise<Usuario> {
     const usuario =
       await this.usuarioService.buscarPorUsernameConPassword(username);
     if (!usuario) {
+      await bcrypt.compare(password, DUMMY_BCRYPT_HASH);
       throw new UnauthorizedException('Credenciales inválidas');
     }
     const passwordValida = await bcrypt.compare(password, usuario.password);
     if (!passwordValida) {
+      this.logActividad.registrar({
+        idUsuario: usuario.idUsuario,
+        accion: AccionLog.LOGIN_FALLIDO,
+        detalle: `IP ${ip?.trim() || 'desconocida'}`,
+      });
       throw new UnauthorizedException('Credenciales inválidas');
     }
     if (!usuario.rol?.activo) {
       throw new UnauthorizedException('El rol del usuario está inactivo');
+    }
+    if (usuario.activo === false) {
+      throw new UnauthorizedException('El usuario está inactivo');
     }
     delete (usuario as { password?: string }).password;
     return usuario;
@@ -105,8 +109,14 @@ export class AuthService {
     const usuario = await this.usuarioService.buscarParaAutenticacion(
       payload.sub,
     );
-    if (!usuario || !usuario.rol?.activo) {
+    if (!usuario) {
       throw new UnauthorizedException('Refresh token inválido');
+    }
+    if (!usuario.rol?.activo) {
+      throw new UnauthorizedException('El rol del usuario está inactivo');
+    }
+    if (usuario.activo === false) {
+      throw new UnauthorizedException('El usuario está inactivo');
     }
 
     const ahora = new Date();
@@ -124,16 +134,42 @@ export class AuthService {
     };
   }
 
-  async logout(usuario: UsuarioAutenticado, refreshToken?: string) {
-    if (refreshToken) {
-      await this.revocarRefreshSiValido(refreshToken, usuario.idUsuario);
+  async logout(
+    usuario: UsuarioAutenticado | null,
+    refreshToken?: string,
+  ) {
+    const idUsuario = usuario?.idUsuario;
+    if (refreshToken && idUsuario != null) {
+      await this.revocarRefreshSiValido(refreshToken, idUsuario);
+    } else if (refreshToken) {
+      await this.revocarRefreshSinUsuario(refreshToken);
     }
-    this.logActividad.registrar({
-      idUsuario: usuario.idUsuario,
-      accion: AccionLog.LOGOUT,
-      detalle: `Cierre de sesión de ${usuario.username}`,
-    });
+    if (usuario) {
+      this.logActividad.registrar({
+        idUsuario: usuario.idUsuario,
+        accion: AccionLog.LOGOUT,
+        detalle: `Cierre de sesión de ${usuario.username}`,
+      });
+    }
     return { message: 'Sesión cerrada' };
+  }
+
+  private async revocarRefreshSinUsuario(refreshToken: string): Promise<void> {
+    try {
+      const payload = await this.verificarRefreshJwt(refreshToken);
+      if (!payload.jti) {
+        return;
+      }
+      const registro = await this.refreshTokenRepo.findOne({
+        where: { jti: payload.jti },
+      });
+      if (registro && !registro.revokedAt) {
+        registro.revokedAt = new Date();
+        await this.refreshTokenRepo.save(registro);
+      }
+    } catch {
+      /* best effort */
+    }
   }
 
   async perfil(idUsuario: number) {
@@ -141,81 +177,58 @@ export class AuthService {
     return usuarioPublico(usuario);
   }
 
-  cambiarPassword(
+  async usuarioOpcionalDesdeRequest(
+    req: Request,
+  ): Promise<UsuarioAutenticado | null> {
+    const token: unknown = req.cookies?.[ACCESS_TOKEN_COOKIE];
+    if (typeof token !== 'string' || token.length === 0) {
+      return null;
+    }
+    try {
+      const payload = await this.jwtService.verifyAsync<AccessPayload>(token, {
+        secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      });
+      if (!payload?.sub) {
+        return null;
+      }
+      const usuario = await this.usuarioService.buscarParaAutenticacion(
+        payload.sub,
+      );
+      if (!usuario?.rol?.activo || usuario.activo === false) {
+        return null;
+      }
+      return {
+        idUsuario: usuario.idUsuario,
+        username: usuario.username,
+        nombre: usuario.nombre,
+        paterno: usuario.paterno,
+        materno: usuario.materno,
+        ci: usuario.ci,
+        cambioPswd: usuario.cambioPswd,
+        rol: usuario.rol.nombre as NombreRol,
+        cargoAdministrador:
+          usuario.rol.nombre === NombreRol.ADMINISTRADOR &&
+          usuario.administrador
+            ? (usuario.administrador.cargo as CargoAdministrador)
+            : undefined,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async cambiarPassword(
     idUsuario: number,
     passwordActual: string,
     passwordNueva: string,
   ) {
-    return this.usuarioService.cambiarPassword(
+    const result = await this.usuarioService.cambiarPassword(
       idUsuario,
       passwordActual,
       passwordNueva,
     );
-  }
-
-  registrar(dto: RegisterDto) {
-    switch (dto.tipo) {
-      case NombreRol.ADMINISTRADOR:
-        return this.administradorService.crear({
-          nombre: dto.nombre,
-          paterno: dto.paterno,
-          materno: dto.materno,
-          username: dto.username,
-          password: dto.password,
-          ci: dto.ci,
-          cargo: this.requerido(dto.cargo, 'El cargo es obligatorio'),
-          descripcion: dto.descripcion,
-        });
-      case NombreRol.DOCENTE:
-        return this.docenteService.crear({
-          nombre: dto.nombre,
-          paterno: dto.paterno,
-          materno: dto.materno,
-          username: dto.username,
-          password: dto.password,
-          ci: dto.ci,
-          titulo: this.requerido(dto.titulo, 'El título es obligatorio'),
-          especialidad: this.requerido(
-            dto.especialidad,
-            'La especialidad es obligatoria',
-          ),
-        });
-      case NombreRol.ESTUDIANTE:
-        return this.estudianteService.crear({
-          nombre: dto.nombre,
-          paterno: dto.paterno,
-          materno: dto.materno,
-          username: dto.username,
-          password: dto.password,
-          ci: dto.ci,
-          fecNaci: this.requerido(
-            dto.fecNaci,
-            'La fecha de nacimiento es obligatoria',
-          ),
-          direccion: this.requerido(
-            dto.direccion,
-            'La dirección es obligatoria',
-          ),
-          rude: this.requerido(dto.rude, 'El RUDE es obligatorio'),
-        });
-      case NombreRol.TUTOR:
-        return this.tutorService.crear({
-          nombre: dto.nombre,
-          paterno: dto.paterno,
-          materno: dto.materno,
-          username: dto.username,
-          password: dto.password,
-          ci: dto.ci,
-          telefono: this.requerido(dto.telefono, 'El teléfono es obligatorio'),
-          direccion: this.requerido(
-            dto.direccion,
-            'La dirección es obligatoria',
-          ),
-          contactoAdicional: dto.contactoAdicional,
-        });
-      default:
-        throw new BadRequestException('Tipo de usuario no soportado');
-    }
+    await this.revocarSesionesDelUsuario(idUsuario);
+    return result;
   }
 
   private async emitirTokens(usuario: Usuario) {
@@ -290,6 +303,10 @@ export class AuthService {
     }
   }
 
+  async revocarSesionesDelUsuario(idUsuario: number): Promise<void> {
+    await this.revocarTodosLosRefreshDelUsuario(idUsuario);
+  }
+
   private async revocarTodosLosRefreshDelUsuario(
     idUsuario: number,
   ): Promise<void> {
@@ -309,10 +326,4 @@ export class AuthService {
     };
   }
 
-  private requerido(valor: string | null | undefined, mensaje: string): string {
-    if (!valor) {
-      throw new BadRequestException(mensaje);
-    }
-    return valor;
-  }
 }

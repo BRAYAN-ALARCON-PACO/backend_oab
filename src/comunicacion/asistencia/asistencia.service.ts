@@ -1,11 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { FindOptionsWhere, IsNull, Repository } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import {
@@ -15,8 +16,14 @@ import {
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { EstadoInscripcion } from '../../inscripcion/enums/estado-inscripcion.enum';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  NOTIFICACION_EVENTOS,
+  type AsistenciaFaltaPayload,
+} from '../../aviso/notificacion/notificacion.events';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { EstadoPermiso } from '../permiso/enums/estado-permiso.enum';
 import { Permiso } from '../permiso/entities/permiso.entity';
@@ -63,9 +70,30 @@ export class AsistenciaService {
     @InjectRepository(Inscripcion)
     private readonly inscripcionRepo: Repository<Inscripcion>,
     private readonly supervisaService: SupervisaService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  async crear(dto: CrearAsistenciaDto) {
+  private emitAsistenciaFalta(
+    idAsistencia: number,
+    idUsuarioEstudiante: number,
+    fecha: string,
+  ) {
+    this.eventEmitter.emit(NOTIFICACION_EVENTOS.ASISTENCIA_FALTA, {
+      idAsistencia,
+      idUsuarioEstudiante,
+      fecha,
+    } satisfies AsistenciaFaltaPayload);
+  }
+
+  async crear(dto: CrearAsistenciaDto, usuario?: UsuarioAutenticado) {
+    if (
+      usuario?.rol === NombreRol.DOCENTE &&
+      dto.estado === EstadoAsistencia.PERMISO
+    ) {
+      throw new ForbiddenException(
+        'Solo un administrador puede registrar asistencia con estado PERMISO',
+      );
+    }
     await this.assertEstudiante(dto.idUsuarioEstudiante);
     const idPermiso = await this.resolverIdPermiso(
       dto.estado,
@@ -74,10 +102,12 @@ export class AsistenciaService {
       dto.fecha,
     );
 
+    const idMateria = dto.idMateria ?? null;
     const existente = await this.asistenciaRepo.findOne({
       where: {
         idUsuarioEstudiante: dto.idUsuarioEstudiante,
         fecha: dto.fecha,
+        idMateria: idMateria == null ? IsNull() : idMateria,
       },
     });
     if (existente) {
@@ -92,8 +122,16 @@ export class AsistenciaService {
         estado: dto.estado,
         idUsuarioEstudiante: dto.idUsuarioEstudiante,
         idPermiso,
+        idMateria,
       }),
     );
+    if (dto.estado === EstadoAsistencia.FALTA) {
+      this.emitAsistenciaFalta(
+        guardado.idAsistencia,
+        dto.idUsuarioEstudiante,
+        dto.fecha,
+      );
+    }
     return this.obtener(guardado.idAsistencia);
   }
 
@@ -201,7 +239,11 @@ export class AsistenciaService {
     return asistenciaPublico(asistencia);
   }
 
-  async actualizar(idAsistencia: number, dto: ActualizarAsistenciaDto) {
+  async actualizar(
+    idAsistencia: number,
+    dto: ActualizarAsistenciaDto,
+    usuario?: UsuarioAutenticado,
+  ) {
     const asistencia = await this.asistenciaRepo.findOne({
       where: { idAsistencia },
     });
@@ -211,6 +253,15 @@ export class AsistenciaService {
 
     const fecha = dto.fecha ?? asistencia.fecha;
     const estado = dto.estado ?? asistencia.estado;
+    const estadoAnterior = asistencia.estado;
+    if (
+      usuario?.rol === NombreRol.DOCENTE &&
+      estado === EstadoAsistencia.PERMISO
+    ) {
+      throw new ForbiddenException(
+        'Solo un administrador puede asignar estado PERMISO',
+      );
+    }
 
     if (dto.fecha !== undefined && dto.fecha !== asistencia.fecha) {
       const conflicto = await this.asistenciaRepo.findOne({
@@ -247,6 +298,16 @@ export class AsistenciaService {
     }
 
     await this.asistenciaRepo.save(asistencia);
+    if (
+      estado === EstadoAsistencia.FALTA &&
+      estadoAnterior !== EstadoAsistencia.FALTA
+    ) {
+      this.emitAsistenciaFalta(
+        asistencia.idAsistencia,
+        asistencia.idUsuarioEstudiante,
+        asistencia.fecha,
+      );
+    }
     return this.obtener(idAsistencia);
   }
 
@@ -308,7 +369,7 @@ export class AsistenciaService {
     if (usuario.rol === NombreRol.DOCENTE) {
       const gestion = anioActualEnZonaLaPaz();
       const inscripciones = await this.inscripcionRepo.find({
-        where: { idUsuarioEstudiante, estado: true },
+        where: { idUsuarioEstudiante, estado: EstadoInscripcion.ACTIVA },
       });
       const ins = inscripciones.find(
         (item) => anioDeCadenaFecha(item.fecha) === gestion,

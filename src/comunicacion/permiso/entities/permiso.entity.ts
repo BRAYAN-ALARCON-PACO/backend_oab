@@ -47,6 +47,12 @@ export class Permiso {
   @Column({ name: 'id_usuario_administrador', type: 'int', nullable: true })
   idUsuarioAdministrador: number | null;
 
+  @Column({ name: 'motivo_rechazo', type: 'text', nullable: true })
+  motivoRechazo: string | null;
+
+  @Column({ name: 'fecha_resolucion', type: 'date', nullable: true })
+  fechaResolucion: string | null;
+
   @ManyToOne(() => Tutor, (tutor) => tutor.permisos, {
     nullable: false,
     onDelete: 'RESTRICT',

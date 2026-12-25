@@ -1,5 +1,6 @@
 import { FindOptionsRelations, Repository } from 'typeorm';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { EstadoInscripcion } from '../../inscripcion/enums/estado-inscripcion.enum';
 import { anioActualEnZonaLaPaz, anioDeCadenaFecha } from './fecha-la-paz.util';
 
 /**
@@ -13,7 +14,7 @@ export async function buscarInscripcionVigente(
 ): Promise<Inscripcion | null> {
   const anioVigente = anioActualEnZonaLaPaz();
   const inscripciones = await repo.find({
-    where: { idUsuarioEstudiante, estado: true },
+    where: { idUsuarioEstudiante, estado: EstadoInscripcion.ACTIVA },
     ...(relations ? { relations } : {}),
     order: { fecha: 'DESC', idInscripcion: 'DESC' },
   });
@@ -35,7 +36,7 @@ export async function buscarInscripcionPorGestion(
   relations?: FindOptionsRelations<Inscripcion>,
 ): Promise<Inscripcion | null> {
   const inscripciones = await repo.find({
-    where: { idUsuarioEstudiante, estado: true },
+    where: { idUsuarioEstudiante, estado: EstadoInscripcion.ACTIVA },
     ...(relations ? { relations } : {}),
     order: { fecha: 'DESC', idInscripcion: 'DESC' },
   });
@@ -55,7 +56,7 @@ export async function listarInscripcionesParaleloGestion(
   relations?: FindOptionsRelations<Inscripcion>,
 ): Promise<Inscripcion[]> {
   const inscripciones = await repo.find({
-    where: { idGrado, idParalelo, estado: true },
+    where: { idGrado, idParalelo, estado: EstadoInscripcion.ACTIVA },
     ...(relations ? { relations } : {}),
     order: { idInscripcion: 'ASC' },
   });

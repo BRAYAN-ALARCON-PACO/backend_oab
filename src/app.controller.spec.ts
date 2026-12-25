@@ -3,20 +3,14 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
 describe('AppController', () => {
-  let appController: AppController;
-
-  beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
+  it('health delega en AppService', async () => {
+    const health = jest.fn().mockResolvedValue({ status: 'ok' });
+    const moduleRef: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [{ provide: AppService, useValue: { health } }],
     }).compile();
-
-    appController = app.get<AppController>(AppController);
-  });
-
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
-    });
+    const controller = moduleRef.get<AppController>(AppController);
+    await expect(controller.health()).resolves.toEqual({ status: 'ok' });
+    expect(health).toHaveBeenCalled();
   });
 });

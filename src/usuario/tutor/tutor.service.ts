@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -11,6 +12,8 @@ import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { esViolacionUnica } from '../../common/utils/db-error';
 import { UsuarioService } from '../usuario.service';
 import { perfilTutor } from '../usuario-publico';
+import type { ActualizarContactoTutorDto } from '../../auth/dto/actualizar-contacto-tutor.dto';
+import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { ActualizarTutorDto, CrearTutorDto } from './dto/tutor.dto';
 import { Tutor } from './entities/tutor.entity';
 
@@ -26,29 +29,35 @@ export class TutorService {
 
   async crear(dto: CrearTutorDto) {
     try {
-      const idUsuario = await this.dataSource.transaction(async (manager) => {
-        const usuario = await this.usuarioService.crearUsuario(
-          manager,
-          dto,
-          NombreRol.TUTOR,
-        );
-        await manager.save(
-          manager.create(Tutor, {
-            idUsuarioTutor: usuario.idUsuario,
-            usuario,
-            telefono: dto.telefono.trim(),
-            direccion: dto.direccion.trim(),
-            contactoAdicional: dto.contactoAdicional?.trim() || null,
-          }),
-        );
-        return usuario.idUsuario;
-      });
+      const { idUsuario, passwordTemporal } =
+        await this.dataSource.transaction(async (manager) => {
+          const { usuario, passwordTemporal: temporal } =
+            await this.usuarioService.crearUsuario(
+              manager,
+              dto,
+              NombreRol.TUTOR,
+            );
+          await manager.save(
+            manager.create(Tutor, {
+              idUsuarioTutor: usuario.idUsuario,
+              usuario,
+              telefono: dto.telefono.trim(),
+              direccion: dto.direccion.trim(),
+              contactoAdicional: dto.contactoAdicional?.trim() || null,
+            }),
+          );
+          return {
+            idUsuario: usuario.idUsuario,
+            passwordTemporal: temporal,
+          };
+        });
       this.logActividad.registrar({
         idUsuario,
         accion: AccionLog.REGISTRO,
         detalle: `Registro de tutor ${dto.username.trim().toLowerCase()}`,
       });
-      return this.obtener(idUsuario);
+      const perfil = await this.obtener(idUsuario);
+      return { ...perfil, passwordTemporal };
     } catch (error) {
       if (esViolacionUnica(error)) {
         throw new ConflictException('El username o el CI ya están registrados');
@@ -67,6 +76,30 @@ export class TutorService {
 
   async obtener(id: number) {
     return perfilTutor(await this.buscar(id));
+  }
+
+  async actualizarMiContacto(
+    usuario: UsuarioAutenticado,
+    dto: ActualizarContactoTutorDto,
+  ) {
+    const campos = ['telefono', 'direccion', 'contactoAdicional'] as const;
+    const cambiados = campos.filter(
+      (c) => dto[c] !== undefined,
+    );
+    if (cambiados.length === 0) {
+      throw new BadRequestException('Debe enviar al menos un campo de contacto');
+    }
+    await this.actualizar(usuario.idUsuario, {
+      telefono: dto.telefono,
+      direccion: dto.direccion,
+      contactoAdicional: dto.contactoAdicional,
+    });
+    this.logActividad.registrar({
+      idUsuario: usuario.idUsuario,
+      accion: AccionLog.CAMBIO_PERFIL,
+      detalle: `Campos: ${cambiados.join(', ')}`,
+    });
+    return this.obtener(usuario.idUsuario);
   }
 
   async actualizar(id: number, dto: ActualizarTutorDto) {

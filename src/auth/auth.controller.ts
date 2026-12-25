@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
@@ -19,32 +20,33 @@ import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { NombreRol } from '../common/enums/nombre-rol.enum';
 import type { UsuarioAutenticado } from '../common/interfaces/usuario-autenticado.interface';
+import { TutorService } from '../usuario/tutor/tutor.service';
+import { ActualizarContactoTutorDto } from './dto/actualizar-contacto-tutor.dto';
 import { Usuario } from '../usuario/entities/usuario.entity';
 import { REFRESH_TOKEN_COOKIE } from '../common/constants/auth.constants';
 import {
   ACCESS_TOKEN_COOKIE,
   opcionesCookieAccess,
   opcionesCookieRefresh,
-  opcionesLimpiarCookie,
+  opcionesLimpiarCookieAccess,
+  opcionesLimpiarCookieRefresh,
 } from './auth-cookie';
 import { AuthService } from './auth.service';
-import {
-  CambiarPasswordDto,
-  LoginDto,
-  RefreshDto,
-  RegisterDto,
-} from './dto/auth.dto';
+import { PermitirConCambioPassword } from '../common/decorators/permitir-con-cambio-password.decorator';
+import { LoginThrottlerGuard } from './guards/login-throttler.guard';
+import { CambiarPasswordDto, LoginDto } from './dto/auth.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly config: ConfigService,
+    private readonly tutorService: TutorService,
   ) {}
 
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  @UseGuards(AuthGuard('local'))
+  @UseGuards(LoginThrottlerGuard, AuthGuard('local'))
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async login(
@@ -66,7 +68,11 @@ export class AuthController {
       resultado.refreshToken,
       opcionesCookieRefresh(this.config),
     );
-    return resultado;
+    return {
+      usuario: resultado.usuario,
+      accessToken: resultado.accessToken,
+      refreshToken: resultado.refreshToken,
+    };
   }
 
   @Public()
@@ -75,11 +81,9 @@ export class AuthController {
   @Post('refresh')
   async refresh(
     @Req() req: Request,
-    @Body() dto: RefreshDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const token =
-      this.leerCookie(req, REFRESH_TOKEN_COOKIE) ?? dto.refreshToken?.trim();
+    const token = this.leerCookie(req, REFRESH_TOKEN_COOKIE);
     if (!token) {
       throw new UnauthorizedException('Refresh token inválido');
     }
@@ -94,21 +98,32 @@ export class AuthController {
       resultado.refreshToken,
       opcionesCookieRefresh(this.config),
     );
-    return resultado;
+    return {
+      usuario: resultado.usuario,
+      accessToken: resultado.accessToken,
+      refreshToken: resultado.refreshToken,
+    };
   }
 
+  @Public()
+  @PermitirConCambioPassword()
   @HttpCode(HttpStatus.OK)
   @Post('logout')
   async logout(
     @Req() req: Request,
-    @Body() dto: RefreshDto,
-    @CurrentUser() usuario: UsuarioAutenticado,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const refreshToken =
-      this.leerCookie(req, REFRESH_TOKEN_COOKIE) ?? dto.refreshToken?.trim();
-    res.clearCookie(ACCESS_TOKEN_COOKIE, opcionesLimpiarCookie(this.config));
-    res.clearCookie(REFRESH_TOKEN_COOKIE, opcionesLimpiarCookie(this.config));
+    const refreshToken = this.leerCookie(req, REFRESH_TOKEN_COOKIE);
+    const usuario =
+      await this.authService.usuarioOpcionalDesdeRequest(req);
+    res.clearCookie(
+      ACCESS_TOKEN_COOKIE,
+      opcionesLimpiarCookieAccess(this.config),
+    );
+    res.clearCookie(
+      REFRESH_TOKEN_COOKIE,
+      opcionesLimpiarCookieRefresh(this.config),
+    );
     return this.authService.logout(usuario, refreshToken);
   }
 
@@ -118,12 +133,23 @@ export class AuthController {
   }
 
   @SkipThrottle()
+  @PermitirConCambioPassword()
   @Get('me')
   me(@CurrentUser() usuario: UsuarioAutenticado) {
     return this.authService.perfil(usuario.idUsuario);
   }
 
+  @Patch('me/contacto')
+  @Roles(NombreRol.TUTOR)
+  actualizarMiContacto(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Body() dto: ActualizarContactoTutorDto,
+  ) {
+    return this.tutorService.actualizarMiContacto(usuario, dto);
+  }
+
   @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @PermitirConCambioPassword()
   @HttpCode(HttpStatus.OK)
   @Post('change-password')
   cambiarPassword(
@@ -137,11 +163,4 @@ export class AuthController {
     );
   }
 
-  @Roles(NombreRol.ADMINISTRADOR)
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
-  @Post('register')
-  async registrar(@Body() dto: RegisterDto) {
-    const usuario = await this.authService.registrar(dto);
-    return { message: 'Usuario registrado correctamente', usuario };
-  }
 }

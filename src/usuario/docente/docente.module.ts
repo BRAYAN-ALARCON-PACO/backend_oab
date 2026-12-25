@@ -61,7 +61,7 @@ import { Docente } from './entities/docente.entity';
     CategoriaModule,
     CitacionModule,
     ObservacionModule,
-    AlertaModule,
+    forwardRef(() => AlertaModule),
     AsistenciaModule,
     PermisoModule,
     NotificacionModule,

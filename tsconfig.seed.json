@@ -7,5 +7,5 @@
     "sourceMap": false,
     "outDir": "./dist-seed"
   },
-  "include": ["src/**/*.ts", "typeorm.config.ts"]
+  "include": ["src/**/*.ts", "src/database/data-source.ts"]
 }

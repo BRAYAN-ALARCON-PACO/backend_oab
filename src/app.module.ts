@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -10,7 +12,9 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { LogActividadModule } from './log-actividad/log-actividad.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { CargosGuard } from './common/guards/cargos.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { AuditoriaInterceptor } from './common/interceptors/auditoria.interceptor';
 import { envValidationSchema } from './config/env.validation';
 import { DatabaseSeedModule } from './database/database-seed.module';
 import { typeOrmConfig } from './database/typeorm.config';
@@ -20,6 +24,7 @@ import { DocenteModule } from './usuario/docente/docente.module';
 import { EstudianteModule } from './usuario/estudiante/estudiante.module';
 import { SupervisaModule } from './usuario/supervisa/supervisa.module';
 import { TutorModule } from './usuario/tutor/tutor.module';
+import { PsicologoModule } from './usuario/psicologo/psicologo.module';
 import { UsuarioModule } from './usuario/usuario.module';
 import { EstructuraModule } from './estructura/estructura.module';
 import { AsignacionModule } from './asignacion/asignacion.module';
@@ -30,6 +35,9 @@ import { ImagenModule } from './imagen/imagen.module';
 import { AvisoModule } from './aviso/aviso.module';
 import { OrientacionModule } from './orientacion/orientacion.module';
 import { ConsejoModule } from './consejo/consejo.module';
+import { AdminModule } from './admin/admin.module';
+import { ImportacionModule } from './importacion/importacion.module';
+import { GestionEscolarModule } from './gestion-escolar/gestion-escolar.module';
 
 @Module({
   imports: [
@@ -37,6 +45,8 @@ import { ConsejoModule } from './consejo/consejo.module';
       isGlobal: true,
       validationSchema: envValidationSchema,
     }),
+    EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: typeOrmConfig,
@@ -61,6 +71,7 @@ import { ConsejoModule } from './consejo/consejo.module';
     DocenteModule,
     EstudianteModule,
     TutorModule,
+    PsicologoModule,
     SupervisaModule,
     LogActividadModule,
     AuthModule,
@@ -82,6 +93,9 @@ import { ConsejoModule } from './consejo/consejo.module';
     AvisoModule,
     OrientacionModule,
     ConsejoModule,
+    AdminModule,
+    ImportacionModule,
+    GestionEscolarModule,
   ],
   controllers: [AppController],
   providers: [
@@ -89,6 +103,8 @@ import { ConsejoModule } from './consejo/consejo.module';
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: CargosGuard },
+    { provide: APP_INTERCEPTOR, useClass: AuditoriaInterceptor },
   ],
 })
 export class AppModule {}

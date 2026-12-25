@@ -32,30 +32,36 @@ export class EstudianteService {
     const fecNaci = this.validarFecha(dto.fecNaci);
     const rude = dto.rude.trim();
     try {
-      const idUsuario = await this.dataSource.transaction(async (manager) => {
-        await this.assertRudeLibre(manager, rude);
-        const usuario = await this.usuarioService.crearUsuario(
-          manager,
-          dto,
-          NombreRol.ESTUDIANTE,
-        );
-        await manager.save(
-          manager.create(Estudiante, {
-            idUsuarioEstudiante: usuario.idUsuario,
-            usuario,
-            fecNaci,
-            direccion: dto.direccion.trim(),
-            rude,
-          }),
-        );
-        return usuario.idUsuario;
-      });
+      const { idUsuario, passwordTemporal } =
+        await this.dataSource.transaction(async (manager) => {
+          await this.assertRudeLibre(manager, rude);
+          const { usuario, passwordTemporal: temporal } =
+            await this.usuarioService.crearUsuario(
+              manager,
+              dto,
+              NombreRol.ESTUDIANTE,
+            );
+          await manager.save(
+            manager.create(Estudiante, {
+              idUsuarioEstudiante: usuario.idUsuario,
+              usuario,
+              fecNaci,
+              direccion: dto.direccion.trim(),
+              rude,
+            }),
+          );
+          return {
+            idUsuario: usuario.idUsuario,
+            passwordTemporal: temporal,
+          };
+        });
       this.logActividad.registrar({
         idUsuario,
         accion: AccionLog.REGISTRO,
         detalle: `Registro de estudiante ${dto.username.trim().toLowerCase()}`,
       });
-      return this.obtener(idUsuario);
+      const perfil = await this.obtener(idUsuario);
+      return { ...perfil, passwordTemporal };
     } catch (error) {
       if (esViolacionUnica(error)) {
         throw new ConflictException(

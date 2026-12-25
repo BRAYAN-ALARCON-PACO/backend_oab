@@ -1,4 +1,5 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LogActividadModule } from '../log-actividad/log-actividad.module';
 import { Usuario } from './entities/usuario.entity';
@@ -11,6 +12,7 @@ import { SupervisaModule } from './supervisa/supervisa.module';
     TypeOrmModule.forFeature([Usuario]),
     LogActividadModule,
     SupervisaModule,
+    forwardRef(() => AuthModule),
   ],
   controllers: [UsuarioController],
   providers: [UsuarioService],

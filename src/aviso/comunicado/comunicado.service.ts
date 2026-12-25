@@ -17,8 +17,15 @@ import {
 } from '../../common/utils/fecha-la-paz.util';
 import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { EstadoInscripcion } from '../../inscripcion/enums/estado-inscripcion.enum';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  NOTIFICACION_EVENTOS,
+  type ComunicadoPublicadoPayload,
+} from '../notificacion/notificacion.events';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import {
   ActualizarComunicadoDto,
   CrearComunicadoDto,
@@ -52,6 +59,8 @@ export class ComunicadoService {
     private readonly inscripcionRepo: Repository<Inscripcion>,
     @InjectRepository(Supervisa)
     private readonly supervisaRepo: Repository<Supervisa>,
+    private readonly supervisaService: SupervisaService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async crear(dto: CrearComunicadoDto, usuario: UsuarioAutenticado) {
@@ -75,6 +84,13 @@ export class ComunicadoService {
         idParalelo: dto.idParalelo,
       }),
     );
+    this.eventEmitter.emit(NOTIFICACION_EVENTOS.COMUNICADO_PUBLICADO, {
+      idComunicado: guardado.idComunicado,
+      idGrado: dto.idGrado,
+      idParalelo: dto.idParalelo,
+      titulo: dto.titulo,
+      descripcion: dto.descripcion,
+    } satisfies ComunicadoPublicadoPayload);
     return this.obtener(guardado.idComunicado, usuario);
   }
 
@@ -352,7 +368,7 @@ export class ComunicadoService {
     const ids = supervisiones.map((s) => s.idUsuarioEstudiante);
     const anioVigente = anioActualEnZonaLaPaz();
     const inscripciones = await this.inscripcionRepo.find({
-      where: { idUsuarioEstudiante: In(ids), estado: true },
+      where: { idUsuarioEstudiante: In(ids), estado: EstadoInscripcion.ACTIVA },
       order: { fecha: 'DESC', idInscripcion: 'DESC' },
     });
     const claves: ClaveParalelo[] = [];
@@ -378,7 +394,7 @@ export class ComunicadoService {
   ): Promise<Inscripcion | null> {
     const anioVigente = anioActualEnZonaLaPaz();
     const inscripciones = await this.inscripcionRepo.find({
-      where: { idUsuarioEstudiante, estado: true },
+      where: { idUsuarioEstudiante, estado: EstadoInscripcion.ACTIVA },
       order: { fecha: 'DESC', idInscripcion: 'DESC' },
     });
     for (const inscripcion of inscripciones) {

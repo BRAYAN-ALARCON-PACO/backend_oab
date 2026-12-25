@@ -1,8 +1,9 @@
 import 'dotenv/config';
-import dataSource from '../../../typeorm.config';
+import dataSource from '../data-source';
 import { rolSeeder } from './00-rol.seeder';
 import { usuarioSeeder } from './01-usuario.seeder';
 import { administradorSeeder } from './02-administrador.seeder';
+import { psicologoSeeder } from './02b-psicologo.seeder';
 import { docenteSeeder } from './03-docente.seeder';
 import { estudianteSeeder } from './04-estudiante.seeder';
 import { tutorSeeder } from './05-tutor.seeder';
@@ -76,6 +77,7 @@ const SEED_TABLES = [
   'estudiante',
   'docente',
   'administrador',
+  'psicologo',
   'usuario',
   'rol',
 ] as const;
@@ -84,6 +86,7 @@ const SEEDERS: Seeder[] = [
   rolSeeder,
   usuarioSeeder,
   administradorSeeder,
+  psicologoSeeder,
   docenteSeeder,
   estudianteSeeder,
   tutorSeeder,

@@ -7,7 +7,14 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  NOTIFICACION_EVENTOS,
+  type InformeAprobadoPayload,
+  type InformePendientePayload,
+} from '../../aviso/notificacion/notificacion.events';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
+import { Psicologo } from '../../usuario/psicologo/entities/psicologo.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import {
   ActualizarInformeVocacionalDto,
@@ -29,6 +36,9 @@ export class InformeVocacionalService {
     private readonly estudianteRepo: Repository<Estudiante>,
     @InjectRepository(Administrador)
     private readonly administradorRepo: Repository<Administrador>,
+    @InjectRepository(Psicologo)
+    private readonly psicologoRepo: Repository<Psicologo>,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async crear(dto: CrearInformeVocacionalDto, usuario: UsuarioAutenticado) {
@@ -45,6 +55,9 @@ export class InformeVocacionalService {
         idUsuarioAdministrador: null,
       }),
     );
+    this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_PENDIENTE, {
+      idInforme: guardado.idInforme,
+    } satisfies InformePendientePayload);
     return this.obtener(guardado.idInforme, usuario);
   }
 
@@ -149,6 +162,12 @@ export class InformeVocacionalService {
     }
 
     await this.informeRepo.save(informe);
+    if (dto.estado === EstadoInformeVocacional.APROBADO) {
+      this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_APROBADO, {
+        idInforme: informe.idInforme,
+        idUsuarioEstudiante: informe.idUsuarioEstudiante,
+      } satisfies InformeAprobadoPayload);
+    }
     return this.obtener(idInforme, usuario);
   }
 
@@ -183,12 +202,12 @@ export class InformeVocacionalService {
     estado: EstadoInformeVocacional,
     usuario: UsuarioAutenticado,
   ): Promise<void> {
-    if (usuario.rol !== NombreRol.ADMINISTRADOR) {
+    if (usuario.rol !== NombreRol.PSICOLOGO) {
       throw new ForbiddenException(
-        'Solo un administrador puede cambiar el estado del informe',
+        'Solo un psicólogo puede cambiar el estado del informe',
       );
     }
-    await this.assertAdministrador(usuario.idUsuario);
+    await this.assertPsicologo(usuario.idUsuario);
     informe.estado = estado;
     if (
       estado === EstadoInformeVocacional.APROBADO ||
@@ -223,12 +242,12 @@ export class InformeVocacionalService {
     }
   }
 
-  private async assertAdministrador(idUsuario: number): Promise<void> {
-    const administrador = await this.administradorRepo.findOne({
-      where: { idUsuarioAdministrador: idUsuario },
+  private async assertPsicologo(idUsuario: number): Promise<void> {
+    const psicologo = await this.psicologoRepo.findOne({
+      where: { idUsuarioPsicologo: idUsuario },
     });
-    if (!administrador) {
-      throw new NotFoundException('Administrador no encontrado');
+    if (!psicologo) {
+      throw new NotFoundException('Psicólogo no encontrado');
     }
   }
 }

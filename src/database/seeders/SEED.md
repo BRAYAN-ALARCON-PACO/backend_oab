@@ -51,9 +51,14 @@ Todos los usuarios listados abajo: **`SEED_PASSWORD`** o **`Test123*`**.
 
 | Username | CI | cambio_pswd | Cargo | Nombre |
 |----------|-----|-------------|-------|--------|
-| `admin.director` | 1000001 | sí | Director(a) académico | Laura Mendoza Vargas |
-| `admin.secretaria` | 1000002 | no | Secretaria académica | Carla Rojas Salazar |
-| `admin.psicologo` | 1000003 | no | Psicólogo orientador | Marco Quispe Flores |
+| `admin.director` | 1000001 | sí | Dirección | Laura Mendoza Vargas |
+| `admin.secretaria` | 1000002 | no | Secretaría | Carla Rojas Salazar |
+
+### Psicólogo (rol `psicologo`, no es cargo de administrador)
+
+| Username | CI | cambio_pswd | Especialidad | Nombre |
+|----------|-----|-------------|--------------|--------|
+| `psi.orientador` | 1000003 | no | Orientación vocacional | Marco Quispe Flores |
 
 ### Docentes
 

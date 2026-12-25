@@ -12,6 +12,7 @@ import {
   RELACIONES_INSCRIPCION,
 } from './dto/inscripcion-publico';
 import { Inscripcion } from './entities/inscripcion.entity';
+import { EstadoInscripcion } from './enums/estado-inscripcion.enum';
 
 @Injectable()
 export class InscripcionService {
@@ -30,7 +31,7 @@ export class InscripcionService {
     const guardado = await this.inscripcionRepo.save(
       this.inscripcionRepo.create({
         fecha: dto.fecha,
-        estado: dto.estado ?? true,
+        estado: dto.estado ?? EstadoInscripcion.ACTIVA,
         idUsuarioEstudiante: dto.idUsuarioEstudiante,
         idGrado: dto.idGrado,
         idParalelo: dto.idParalelo,

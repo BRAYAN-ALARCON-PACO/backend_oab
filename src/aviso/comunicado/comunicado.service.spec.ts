@@ -6,6 +6,8 @@ import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { Docente } from '../../usuario/docente/entities/docente.entity';
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { ComunicadoService } from './comunicado.service';
 import { Comunicado } from './entities/comunicado.entity';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
@@ -31,6 +33,11 @@ describe('ComunicadoService', () => {
           provide: getRepositoryToken(Supervisa),
           useValue: { find: jest.fn() },
         },
+        {
+          provide: SupervisaService,
+          useValue: { idsTutoresDeEstudiante: jest.fn().mockResolvedValue([]) },
+        },
+        provideEventEmitterMock(),
       ],
     }).compile();
 

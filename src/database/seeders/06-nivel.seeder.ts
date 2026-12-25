@@ -8,7 +8,8 @@ export const nivelSeeder: Seeder = {
   name: '06-nivel.seeder.ts',
   async run(manager, ctx) {
     const idAdmin = ctx.usuarioId('admin.director');
-    const guardado = await findOrCreate(
+
+    const secundaria = await findOrCreate(
       manager,
       Nivel,
       { nombre: 'Secundaria comunitaria' },
@@ -20,6 +21,21 @@ export const nivelSeeder: Seeder = {
         administrador: { idUsuarioAdministrador: idAdmin } as Administrador,
       },
     );
-    ctx.grados.set('__nivelId', guardado.idNivel);
+    ctx.grados.set('__nivelId', secundaria.idNivel);
+    ctx.grados.set('__nivelIdSecundaria', secundaria.idNivel);
+
+    const primaria = await findOrCreate(
+      manager,
+      Nivel,
+      { nombre: 'Educación primaria comunitaria' },
+      {
+        nombre: 'Educación primaria comunitaria',
+        turno: TurnoNivel.MANANA,
+        autoridad: 'Unidad Educativa Piloto OAB',
+        idUsuarioAdministrador: idAdmin,
+        administrador: { idUsuarioAdministrador: idAdmin } as Administrador,
+      },
+    );
+    ctx.grados.set('__nivelIdPrimaria', primaria.idNivel);
   },
 };

@@ -6,7 +6,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Inscripcion } from '../../../inscripcion/entities/inscripcion.entity';
-import { Docente } from '../../../usuario/docente/entities/docente.entity';
+import { Usuario } from '../../../usuario/entities/usuario.entity';
 import { EstadoCitacion } from '../enums/estado-citacion.enum';
 
 @Entity('citacion')
@@ -37,8 +37,8 @@ export class Citacion {
   @Column({ name: 'id_inscripcion', type: 'int' })
   idInscripcion: number;
 
-  @Column({ name: 'id_usuario_docente', type: 'int' })
-  idUsuarioDocente: number;
+  @Column({ name: 'id_usuario_emisor', type: 'int' })
+  idUsuarioEmisor: number;
 
   @ManyToOne(() => Inscripcion, (inscripcion) => inscripcion.citaciones, {
     nullable: false,
@@ -47,10 +47,10 @@ export class Citacion {
   @JoinColumn({ name: 'id_inscripcion' })
   inscripcion: Inscripcion;
 
-  @ManyToOne(() => Docente, (docente) => docente.citaciones, {
+  @ManyToOne(() => Usuario, {
     nullable: false,
     onDelete: 'RESTRICT',
   })
-  @JoinColumn({ name: 'id_usuario_docente' })
-  docente: Docente;
+  @JoinColumn({ name: 'id_usuario_emisor' })
+  emisor: Usuario;
 }

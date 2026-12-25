@@ -46,8 +46,9 @@ export class DocenteController {
     return this.docenteService.crear(dto);
   }
 
+  // TODO(docente-alcance): listado de estudiantes/tutores por DICTA e INSCRIPCION, no listar todo el plantel.
   @Get()
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  @Roles(NombreRol.ADMINISTRADOR)
   listar() {
     return this.docenteService.listar();
   }
@@ -106,6 +107,8 @@ export class DocenteController {
     @Param('idParalelo', IdPipe) idParalelo: number,
     @Query('fecha', FechaPipe) fecha: string,
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
+    @Query('idMateria', new ParseIntPipe({ optional: true }))
+    idMateria?: number,
   ) {
     return this.panelService.asistenciaParaleloPorFecha(
       usuario.idUsuario,
@@ -113,6 +116,7 @@ export class DocenteController {
       idParalelo,
       fecha,
       gestion,
+      idMateria,
     );
   }
 
@@ -460,7 +464,7 @@ export class DocenteController {
   }
 
   @Get(':id')
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  @Roles(NombreRol.ADMINISTRADOR)
   obtener(@Param('id', IdPipe) id: number) {
     return this.docenteService.obtener(id);
   }

@@ -11,6 +11,7 @@ import { Citacion } from '../../comunicacion/citacion/entities/citacion.entity';
 import { Evaluacion } from '../../calificacion/evaluacion/entities/evaluacion.entity';
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
+import { EstadoInscripcion } from '../enums/estado-inscripcion.enum';
 
 @Entity('inscripcion')
 export class Inscripcion {
@@ -20,8 +21,14 @@ export class Inscripcion {
   @Column({ name: 'fecha', type: 'date' })
   fecha: string;
 
-  @Column({ name: 'estado', default: true })
-  estado: boolean;
+  @Column({
+    name: 'estado',
+    type: 'enum',
+    enum: EstadoInscripcion,
+    enumName: 'inscripcion_estado_enum',
+    default: EstadoInscripcion.ACTIVA,
+  })
+  estado: EstadoInscripcion;
 
   @Column({ name: 'id_usuario_estudiante', type: 'int' })
   idUsuarioEstudiante: number;

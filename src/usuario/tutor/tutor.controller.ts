@@ -16,13 +16,13 @@ export class TutorController {
   }
 
   @Get()
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  @Roles(NombreRol.ADMINISTRADOR)
   listar() {
     return this.tutorService.listar();
   }
 
   @Get(':id')
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  @Roles(NombreRol.ADMINISTRADOR)
   obtener(@Param('id', IdPipe) id: number) {
     return this.tutorService.obtener(id);
   }

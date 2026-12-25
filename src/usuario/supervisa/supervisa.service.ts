@@ -10,6 +10,7 @@ import {
   anioDeCadenaFecha,
 } from '../../common/utils/fecha-la-paz.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { EstadoInscripcion } from '../../inscripcion/enums/estado-inscripcion.enum';
 import { Estudiante } from '../estudiante/entities/estudiante.entity';
 import { Tutor } from '../tutor/entities/tutor.entity';
 import { ActualizarSupervisaDto, CrearSupervisaDto } from './dto/supervisa.dto';
@@ -238,7 +239,7 @@ export class SupervisaService {
     const inscripciones = await this.inscripcionRepo.find({
       where: {
         idUsuarioEstudiante: In(idsEstudiantes),
-        estado: true,
+        estado: EstadoInscripcion.ACTIVA,
       },
       relations: RELACIONES_INSCRIPCION_CURSO,
       order: { fecha: 'DESC', idInscripcion: 'DESC' },
@@ -315,5 +316,13 @@ export class SupervisaService {
       { idUsuarioEstudiante, esPrincipal: true },
       { esPrincipal: false },
     );
+  }
+
+  async idsTutoresDeEstudiante(idUsuarioEstudiante: number): Promise<number[]> {
+    const filas = await this.supervisaRepo.find({
+      where: { idUsuarioEstudiante },
+      select: ['idUsuarioTutor'],
+    });
+    return [...new Set(filas.map((f) => f.idUsuarioTutor))];
   }
 }

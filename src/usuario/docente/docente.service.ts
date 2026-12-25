@@ -26,28 +26,34 @@ export class DocenteService {
 
   async crear(dto: CrearDocenteDto) {
     try {
-      const idUsuario = await this.dataSource.transaction(async (manager) => {
-        const usuario = await this.usuarioService.crearUsuario(
-          manager,
-          dto,
-          NombreRol.DOCENTE,
-        );
-        await manager.save(
-          manager.create(Docente, {
-            idUsuarioDocente: usuario.idUsuario,
-            usuario,
-            titulo: dto.titulo.trim(),
-            especialidad: dto.especialidad.trim(),
-          }),
-        );
-        return usuario.idUsuario;
-      });
+      const { idUsuario, passwordTemporal } =
+        await this.dataSource.transaction(async (manager) => {
+          const { usuario, passwordTemporal: temporal } =
+            await this.usuarioService.crearUsuario(
+              manager,
+              dto,
+              NombreRol.DOCENTE,
+            );
+          await manager.save(
+            manager.create(Docente, {
+              idUsuarioDocente: usuario.idUsuario,
+              usuario,
+              titulo: dto.titulo.trim(),
+              especialidad: dto.especialidad.trim(),
+            }),
+          );
+          return {
+            idUsuario: usuario.idUsuario,
+            passwordTemporal: temporal,
+          };
+        });
       this.logActividad.registrar({
         idUsuario,
         accion: AccionLog.REGISTRO,
         detalle: `Registro de docente ${dto.username.trim().toLowerCase()}`,
       });
-      return this.obtener(idUsuario);
+      const perfil = await this.obtener(idUsuario);
+      return { ...perfil, passwordTemporal };
     } catch (error) {
       if (esViolacionUnica(error)) {
         throw new ConflictException('El username o el CI ya están registrados');

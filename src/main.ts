@@ -9,6 +9,7 @@ async function bootstrap() {
   const config = app.get(ConfigService);
 
   configureNestApp(app);
+  app.enableShutdownHooks();
 
   await app.listen(config.get<number>('PORT') ?? 3000);
 }

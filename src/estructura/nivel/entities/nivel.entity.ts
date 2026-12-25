@@ -28,6 +28,9 @@ export class Nivel {
   @Column({ name: 'id_usuario_administrador', type: 'int' })
   idUsuarioAdministrador: number;
 
+  @Column({ name: 'activo', default: true })
+  activo: boolean;
+
   @ManyToOne(() => Administrador, { nullable: false, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'id_usuario_administrador' })
   administrador: Administrador;

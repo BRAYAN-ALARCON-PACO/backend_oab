@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,9 +11,16 @@ import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { anioActualEnZonaLaPaz, anioDeCadenaFecha } from '../../common/utils/fecha-la-paz.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
-import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
+import { EstadoInscripcion } from '../../inscripcion/enums/estado-inscripcion.enum';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import {
+  NOTIFICACION_EVENTOS,
+  type AlertaGeneradaPayload,
+} from '../../aviso/notificacion/notificacion.events';
 import { ActualizarAlertaDto, CrearAlertaDto } from './dto/alerta.dto';
 import { alertaPublico, RELACIONES_ALERTA } from './dto/alerta-publico';
+import { DocenteContextService } from '../../usuario/docente/docente-context.service';
+import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Alerta } from './entities/alerta.entity';
 @Injectable()
 export class AlertaService {
@@ -24,6 +32,8 @@ export class AlertaService {
     @InjectRepository(Dicta)
     private readonly dictaRepo: Repository<Dicta>,
     private readonly supervisaService: SupervisaService,
+    private readonly docenteContext: DocenteContextService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   private readonly mensajeRecursoNoEncontrado = 'Recurso no encontrado';
@@ -40,6 +50,11 @@ export class AlertaService {
         idInscripcion: dto.idInscripcion,
       }),
     );
+    this.eventEmitter.emit(NOTIFICACION_EVENTOS.ALERTA_GENERADA, {
+      idAlerta: guardado.idAlerta,
+      idInscripcion: dto.idInscripcion,
+      motivo: dto.motivo,
+    } satisfies AlertaGeneradaPayload);
     return this.obtener(guardado.idAlerta);
   }
 
@@ -70,7 +85,7 @@ export class AlertaService {
       return [];
     }
     const inscripciones = await this.inscripcionRepo.find({
-      where: { estado: true },
+      where: { estado: EstadoInscripcion.ACTIVA },
       select: ['idInscripcion', 'idGrado', 'idParalelo', 'fecha'],
     });
     const ids = inscripciones
@@ -144,12 +159,31 @@ export class AlertaService {
     return alertaPublico(alerta);
   }
 
-  async actualizar(idAlerta: number, dto: ActualizarAlertaDto) {
+  async actualizar(
+    idAlerta: number,
+    dto: ActualizarAlertaDto,
+    usuario?: UsuarioAutenticado,
+  ) {
     const alerta = await this.alertaRepo.findOne({
       where: { idAlerta },
     });
     if (!alerta) {
       throw new NotFoundException('Alerta no encontrada');
+    }
+
+    if (dto.estado === false && usuario) {
+      if (usuario.rol === NombreRol.ADMINISTRADOR) {
+        throw new ForbiddenException(
+          'El administrador no puede desactivar alertas; solo el asesor del curso',
+        );
+      }
+      const inscripcion = await this.assertInscripcion(alerta.idInscripcion);
+      await this.docenteContext.assertAsesorCurso(
+        usuario.idUsuario,
+        inscripcion.idGrado,
+        inscripcion.idParalelo,
+        anioActualEnZonaLaPaz(),
+      );
     }
 
     if (dto.nivel !== undefined) {
@@ -231,7 +265,7 @@ export class AlertaService {
   ): Promise<void> {
     const gestion = anioActualEnZonaLaPaz();
     const inscripciones = await this.inscripcionRepo.find({
-      where: { idUsuarioEstudiante, estado: true },
+      where: { idUsuarioEstudiante, estado: EstadoInscripcion.ACTIVA },
     });
     const ins = inscripciones.find(
       (item) => anioDeCadenaFecha(item.fecha) === gestion,

@@ -9,6 +9,7 @@ import {
 import { Anuncio } from '../../../aviso/anuncio/entities/anuncio.entity';
 import { Permiso } from '../../../comunicacion/permiso/entities/permiso.entity';
 import { InformeVocacional } from '../../../orientacion/informe_vocacional/entities/informe_vocacional.entity';
+import { CargoAdministrador } from '../../../common/enums/cargo-administrador.enum';
 import { Usuario } from '../../entities/usuario.entity';
 
 @Entity('administrador')
@@ -22,8 +23,13 @@ export class Administrador {
   @JoinColumn({ name: 'id_usuario_administrador' })
   usuario: Usuario;
 
-  @Column({ name: 'cargo', length: 150 })
-  cargo: string;
+  @Column({
+    name: 'cargo',
+    type: 'enum',
+    enum: CargoAdministrador,
+    enumName: 'administrador_cargo_enum',
+  })
+  cargo: CargoAdministrador;
 
   @Column({ name: 'descripcion', type: 'text', nullable: true })
   descripcion: string | null;

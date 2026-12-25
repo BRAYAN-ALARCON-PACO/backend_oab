@@ -1,19 +1,20 @@
 import { Type } from 'class-transformer';
 import {
-  IsBoolean,
   IsDateString,
+  IsEnum,
   IsInt,
   IsOptional,
   IsPositive,
 } from 'class-validator';
+import { EstadoInscripcion } from '../enums/estado-inscripcion.enum';
 
 export class CrearInscripcionDto {
   @IsDateString({}, { message: 'La fecha debe tener formato YYYY-MM-DD' })
   fecha: string;
 
   @IsOptional()
-  @IsBoolean({ message: 'El estado debe ser verdadero o falso' })
-  estado?: boolean;
+  @IsEnum(EstadoInscripcion, { message: 'Estado de inscripción no válido' })
+  estado?: EstadoInscripcion;
 
   @Type(() => Number)
   @IsInt({ message: 'El id del estudiante debe ser un número entero' })
@@ -37,8 +38,8 @@ export class ActualizarInscripcionDto {
   fecha?: string;
 
   @IsOptional()
-  @IsBoolean({ message: 'El estado debe ser verdadero o falso' })
-  estado?: boolean;
+  @IsEnum(EstadoInscripcion, { message: 'Estado de inscripción no válido' })
+  estado?: EstadoInscripcion;
 
   @IsOptional()
   @Type(() => Number)

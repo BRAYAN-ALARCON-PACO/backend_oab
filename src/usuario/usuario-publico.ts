@@ -4,6 +4,7 @@ import { Docente } from './docente/entities/docente.entity';
 import { Estudiante } from './estudiante/entities/estudiante.entity';
 import { Usuario } from './entities/usuario.entity';
 import { Tutor } from './tutor/entities/tutor.entity';
+import { Psicologo } from './psicologo/entities/psicologo.entity';
 
 function rolPublico(rol?: Rol | null) {
   if (!rol) {
@@ -27,6 +28,7 @@ export function usuarioPublico(usuario: Usuario) {
     username: usuario.username,
     ci: usuario.ci,
     cambioPswd: usuario.cambioPswd,
+    estado: usuario.activo ?? true,
     rol: rolPublico(usuario.rol),
   };
 
@@ -60,8 +62,24 @@ export function usuarioPublico(usuario: Usuario) {
       contactoAdicional: usuario.tutor.contactoAdicional,
     };
   }
+  if (usuario.psicologo) {
+    publico.psicologo = {
+      idUsuarioPsicologo: usuario.psicologo.idUsuarioPsicologo,
+      especialidad: usuario.psicologo.especialidad,
+    };
+  }
 
   return publico;
+}
+
+export function usuarioResumen(usuario: Usuario) {
+  return {
+    idUsuario: usuario.idUsuario,
+    nombre: usuario.nombre,
+    paterno: usuario.paterno,
+    materno: usuario.materno,
+    rol: usuario.rol?.nombre ?? null,
+  };
 }
 
 export function perfilAdministrador(admin: Administrador) {
@@ -99,5 +117,13 @@ export function perfilTutor(tutor: Tutor) {
     direccion: tutor.direccion,
     contactoAdicional: tutor.contactoAdicional,
     usuario: usuarioPublico(tutor.usuario),
+  };
+}
+
+export function perfilPsicologo(psicologo: Psicologo) {
+  return {
+    idUsuarioPsicologo: psicologo.idUsuarioPsicologo,
+    especialidad: psicologo.especialidad,
+    usuario: usuarioPublico(psicologo.usuario),
   };
 }

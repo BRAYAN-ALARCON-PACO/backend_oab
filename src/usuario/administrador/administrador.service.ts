@@ -29,28 +29,34 @@ export class AdministradorService {
 
   async crear(dto: CrearAdministradorDto) {
     try {
-      const idUsuario = await this.dataSource.transaction(async (manager) => {
-        const usuario = await this.usuarioService.crearUsuario(
-          manager,
-          dto,
-          NombreRol.ADMINISTRADOR,
-        );
-        await manager.save(
-          manager.create(Administrador, {
-            idUsuarioAdministrador: usuario.idUsuario,
-            usuario,
-            cargo: dto.cargo.trim(),
-            descripcion: dto.descripcion?.trim() || null,
-          }),
-        );
-        return usuario.idUsuario;
-      });
+      const { idUsuario, passwordTemporal } =
+        await this.dataSource.transaction(async (manager) => {
+          const { usuario, passwordTemporal: temporal } =
+            await this.usuarioService.crearUsuario(
+              manager,
+              dto,
+              NombreRol.ADMINISTRADOR,
+            );
+          await manager.save(
+            manager.create(Administrador, {
+              idUsuarioAdministrador: usuario.idUsuario,
+              usuario,
+              cargo: dto.cargo,
+              descripcion: dto.descripcion?.trim() || null,
+            }),
+          );
+          return {
+            idUsuario: usuario.idUsuario,
+            passwordTemporal: temporal,
+          };
+        });
       this.logActividad.registrar({
         idUsuario,
         accion: AccionLog.REGISTRO,
         detalle: `Registro de administrador ${dto.username.trim().toLowerCase()}`,
       });
-      return this.obtener(idUsuario);
+      const perfil = await this.obtener(idUsuario);
+      return { ...perfil, passwordTemporal };
     } catch (error) {
       if (esViolacionUnica(error)) {
         throw new ConflictException('El username o el CI ya están registrados');
@@ -83,7 +89,7 @@ export class AdministradorService {
       }
       await this.usuarioService.aplicarCambios(manager, admin.usuario, dto);
       if (dto.cargo !== undefined) {
-        admin.cargo = dto.cargo.trim();
+        admin.cargo = dto.cargo;
       }
       if (dto.descripcion !== undefined) {
         admin.descripcion = dto.descripcion?.trim() || null;

@@ -3,7 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
-import { Docente } from '../../usuario/docente/entities/docente.entity';
+import { Usuario } from '../../usuario/entities/usuario.entity';
+import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Citacion } from './entities/citacion.entity';
 import { CitacionService } from './citacion.service';
@@ -16,7 +17,7 @@ describe('CitacionService (acceso estudiante)', () => {
     find: jest.fn().mockResolvedValue([{ idInscripcion: 1 }]),
     findOne: jest.fn(),
   };
-  const docenteRepo = { findOne: jest.fn() };
+  const usuarioRepo = { findOne: jest.fn() };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -24,11 +25,15 @@ describe('CitacionService (acceso estudiante)', () => {
         CitacionService,
         { provide: getRepositoryToken(Citacion), useValue: citacionRepo },
         { provide: getRepositoryToken(Inscripcion), useValue: inscripcionRepo },
-        { provide: getRepositoryToken(Docente), useValue: docenteRepo },
+        { provide: getRepositoryToken(Usuario), useValue: usuarioRepo },
         {
           provide: SupervisaService,
-          useValue: { assertTutorSupervisa: jest.fn() },
+          useValue: {
+            assertTutorSupervisa: jest.fn(),
+            idsTutoresDeEstudiante: jest.fn().mockResolvedValue([]),
+          },
         },
+        provideEventEmitterMock(),
       ],
     }).compile();
 

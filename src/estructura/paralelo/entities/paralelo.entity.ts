@@ -27,6 +27,9 @@ export class Paralelo {
   @Column({ name: 'descripcion', type: 'text', nullable: true })
   descripcion: string | null;
 
+  @Column({ name: 'activo', default: true })
+  activo: boolean;
+
   @ManyToOne(() => Grado, (grado) => grado.paralelos, {
     onDelete: 'CASCADE',
   })

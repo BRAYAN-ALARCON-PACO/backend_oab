@@ -26,6 +26,9 @@ export class Grado {
   @Column({ name: 'id_nivel', type: 'int' })
   idNivel: number;
 
+  @Column({ name: 'activo', default: true })
+  activo: boolean;
+
   @ManyToOne(() => Nivel, (nivel) => nivel.grados, {
     nullable: false,
     onDelete: 'RESTRICT',

@@ -16,7 +16,7 @@ export class Anuncio {
   @Column({ name: 'fecha', type: 'date' })
   fecha: string;
 
-  @Column({ name: 'titulo', length: 200 })
+  @Column({ name: 'titulo', length: 150 })
   titulo: string;
 
   @Column({ name: 'hora', type: 'time' })
@@ -25,7 +25,7 @@ export class Anuncio {
   @Column({ name: 'descripcion', type: 'text' })
   descripcion: string;
 
-  @Column({ name: 'url_imagen', type: 'varchar', length: 2048, nullable: true })
+  @Column({ name: 'url_imagen', type: 'varchar', length: 500, nullable: true })
   urlImagen: string | null;
 
   @Column({ name: 'id_usuario_administrador', type: 'int' })

@@ -24,6 +24,7 @@ export const notificacionSeeder: Seeder = {
         mensaje:
           'Se registró una alerta de nivel crítico para su pupilo/a — dato de prueba',
         idUsuario: idTut1,
+        esLeida: true,
       },
     );
 
@@ -41,6 +42,7 @@ export const notificacionSeeder: Seeder = {
         mensaje:
           'Tiene una citación registrada por seguimiento académico — dato de prueba',
         idUsuario: idDocMate,
+        esLeida: true,
       },
     );
   },

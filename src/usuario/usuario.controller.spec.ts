@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsuarioController } from './usuario.controller';
+import { AuthService } from '../auth/auth.service';
 import { UsuarioService } from './usuario.service';
 
 describe('UsuarioController', () => {
@@ -8,7 +9,10 @@ describe('UsuarioController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UsuarioController],
-      providers: [{ provide: UsuarioService, useValue: {} }],
+      providers: [
+        { provide: UsuarioService, useValue: {} },
+        { provide: AuthService, useValue: { revocarSesionesDelUsuario: jest.fn() } },
+      ],
     }).compile();
 
     controller = module.get<UsuarioController>(UsuarioController);

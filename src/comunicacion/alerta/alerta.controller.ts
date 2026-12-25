@@ -16,11 +16,21 @@ import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { FechaPipe } from '../../common/pipes/fecha.pipe';
 import { IdPipe } from '../../common/pipes/id.pipe';
 import { ActualizarAlertaDto, CrearAlertaDto } from './dto/alerta.dto';
+import { AlertaGeneracionAutomaticaService } from './alerta-generacion-automatica.service';
 import { AlertaService } from './alerta.service';
 
 @Controller('alerta')
 export class AlertaController {
-  constructor(private readonly alertaService: AlertaService) {}
+  constructor(
+    private readonly alertaService: AlertaService,
+    private readonly generacionAutomatica: AlertaGeneracionAutomaticaService,
+  ) {}
+
+  @Post('generar')
+  @Roles(NombreRol.ADMINISTRADOR)
+  generarAutomaticas() {
+    return this.generacionAutomatica.generar();
+  }
 
   @Post()
   @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
@@ -86,8 +96,9 @@ export class AlertaController {
   actualizar(
     @Param('id', IdPipe) id: number,
     @Body() dto: ActualizarAlertaDto,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.alertaService.actualizar(id, dto);
+    return this.alertaService.actualizar(id, dto, usuario);
   }
 
   @Delete(':id')

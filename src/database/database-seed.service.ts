@@ -10,6 +10,7 @@ import {
   USERNAME_VALIDO,
 } from '../common/constants/auth.constants';
 import { NombreRol } from '../common/enums/nombre-rol.enum';
+import { CargoAdministrador } from '../common/enums/cargo-administrador.enum';
 import { Administrador } from '../usuario/administrador/entities/administrador.entity';
 import { Usuario } from '../usuario/entities/usuario.entity';
 import { Rol } from '../rol/entities/rol.entity';
@@ -32,6 +33,11 @@ const ROLES_INICIALES: Array<{ nombre: NombreRol; descripcion: string }> = [
   {
     nombre: NombreRol.TUTOR,
     descripcion: 'Consulta el seguimiento académico del estudiante a su cargo',
+  },
+  {
+    nombre: NombreRol.PSICOLOGO,
+    descripcion:
+      'Administra el test vocacional y el catálogo de carreras, y revisa y aprueba los informes de orientación',
   },
 ];
 
@@ -112,8 +118,9 @@ export class DatabaseSeedService implements OnModuleInit {
           idUsuarioAdministrador: usuario.idUsuario,
           usuario,
           cargo:
-            this.config.get<string>('SEED_ADMIN_CARGO') ??
-            'Administrador general',
+            (this.config.get<string>('SEED_ADMIN_CARGO') as
+              | CargoAdministrador
+              | undefined) ?? CargoAdministrador.DIRECCION,
           descripcion: 'Cuenta inicial generada al arrancar el sistema',
         }),
       );

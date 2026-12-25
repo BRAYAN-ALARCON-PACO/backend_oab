@@ -1,7 +1,9 @@
 import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
+import { TutorService } from '../usuario/tutor/tutor.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { LoginThrottlerGuard } from './guards/login-throttler.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -11,9 +13,13 @@ describe('AuthController', () => {
       controllers: [AuthController],
       providers: [
         { provide: AuthService, useValue: {} },
+        { provide: TutorService, useValue: {} },
         { provide: ConfigService, useValue: { get: () => 'development' } },
       ],
-    }).compile();
+    })
+      .overrideGuard(LoginThrottlerGuard)
+      .useValue({ canActivate: jest.fn(() => true) })
+      .compile();
 
     controller = module.get<AuthController>(AuthController);
   });

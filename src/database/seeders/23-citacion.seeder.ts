@@ -31,7 +31,7 @@ export const citacionSeeder: Seeder = {
         fechaCita: FECHAS.citacionE2Emision,
         estado: EstadoCitacion.PROGRAMADA,
         idInscripcion: idInsE2,
-        idUsuarioDocente: idDocMate,
+        idUsuarioEmisor: idDocMate,
       },
     );
 
@@ -49,7 +49,7 @@ export const citacionSeeder: Seeder = {
         fechaCita: FECHAS.citacionE3Cita,
         estado: EstadoCitacion.PROGRAMADA,
         idInscripcion: idInsE3,
-        idUsuarioDocente: idDocLen,
+        idUsuarioEmisor: idDocLen,
       },
     );
   },

@@ -76,7 +76,7 @@ export class InformeVocacionalController {
   }
 
   @Patch(':id')
-  @Roles(NombreRol.ADMINISTRADOR)
+  @Roles(NombreRol.PSICOLOGO)
   actualizar(
     @Param('id', IdPipe) id: number,
     @Body() dto: ActualizarInformeVocacionalDto,

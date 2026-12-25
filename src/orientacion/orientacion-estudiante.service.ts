@@ -1,11 +1,22 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
-import { fechaCadenaHoyEnZonaLaPaz } from '../common/utils/fecha-la-paz.util';
+import {
+  anioActualEnZonaLaPaz,
+  fechaCadenaHoyEnZonaLaPaz,
+} from '../common/utils/fecha-la-paz.util';
+import {
+  NOTIFICACION_EVENTOS,
+  type InformePendientePayload,
+} from '../aviso/notificacion/notificacion.events';
+import { InformeVocacional } from './informe_vocacional/entities/informe_vocacional.entity';
+import { EstadoInformeVocacional } from './informe_vocacional/enums/estado-informe-vocacional.enum';
 import { Materia } from '../estructura/materia/entities/materia.entity';
 import { Asocia } from './asocia/entities/asocia.entity';
 import { Carrera } from './carrera/entities/carrera.entity';
@@ -53,9 +64,71 @@ export class OrientacionEstudianteService {
     private readonly materiaRepo: Repository<Materia>,
     @InjectRepository(Carrera)
     private readonly carreraRepo: Repository<Carrera>,
+    @InjectRepository(InformeVocacional)
+    private readonly informeRepo: Repository<InformeVocacional>,
     @InjectDataSource()
     private readonly dataSource: DataSource,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
+
+  async estadoOrientacion(idUsuario: number) {
+    const gestion = anioActualEnZonaLaPaz();
+    const informe = await this.informeRepo.findOne({
+      where: { idUsuarioEstudiante: idUsuario },
+      order: { idInforme: 'DESC' },
+    });
+    if (!informe || !String(informe.fecha).startsWith(`${gestion}-`)) {
+      return { finalizado: false };
+    }
+    return {
+      finalizado: true,
+      idInforme: informe.idInforme,
+      estadoInforme: informe.estado,
+    };
+  }
+
+  async finalizarTest(idUsuario: number) {
+    const gestion = anioActualEnZonaLaPaz();
+    const estado = await this.estadoOrientacion(idUsuario);
+    if (estado.finalizado) {
+      throw new ConflictException(
+        'El test de orientación ya fue finalizado en la gestión vigente',
+      );
+    }
+    const preguntasActivas = await this.preguntaRepo.find({
+      where: { activa: true },
+      select: ['idPregunta'],
+    });
+    const respuestas = await this.respuestaRepo.find({
+      where: { idUsuarioEstudiante: idUsuario },
+      select: ['idPregunta'],
+    });
+    const respondidas = new Set(respuestas.map((r) => r.idPregunta));
+    const faltantes = preguntasActivas.filter(
+      (p) => !respondidas.has(p.idPregunta),
+    );
+    if (faltantes.length > 0) {
+      throw new ConflictException(
+        'Debe responder todas las preguntas activas antes de finalizar',
+      );
+    }
+    const resultados = await this.resultados(idUsuario);
+    const informe = await this.informeRepo.save(
+      this.informeRepo.create({
+        fecha: fechaCadenaHoyEnZonaLaPaz(),
+        estado: EstadoInformeVocacional.EN_REVISION,
+        resultados: JSON.stringify(resultados),
+        contenido: 'Informe vocacional en elaboración',
+        urlPdf: null,
+        idUsuarioEstudiante: idUsuario,
+        idUsuarioAdministrador: null,
+      }),
+    );
+    this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_PENDIENTE, {
+      idInforme: informe.idInforme,
+    } satisfies InformePendientePayload);
+    return this.estadoOrientacion(idUsuario);
+  }
 
   async catalogo() {
     const tests = await this.testRepo.find({
@@ -86,6 +159,12 @@ export class OrientacionEstudianteService {
     idUsuario: number,
     dto: GuardarRespuestasOrientacionDto,
   ) {
+    const estado = await this.estadoOrientacion(idUsuario);
+    if (estado.finalizado) {
+      throw new ConflictException(
+        'El test de orientación ya fue finalizado en la gestión vigente',
+      );
+    }
     const fecha = dto.fecha ?? fechaCadenaHoyEnZonaLaPaz();
     const idsPregunta = [...new Set(dto.items.map((i) => i.idPregunta))];
     if (idsPregunta.length !== dto.items.length) {

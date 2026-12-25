@@ -2,9 +2,12 @@ import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
+import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Alerta } from './entities/alerta.entity';
+import { DocenteContextService } from '../../usuario/docente/docente-context.service';
 import { AlertaService } from './alerta.service';
 
 describe('AlertaService (acceso lectura)', () => {
@@ -28,7 +31,22 @@ describe('AlertaService (acceso lectura)', () => {
         AlertaService,
         { provide: getRepositoryToken(Alerta), useValue: alertaRepo },
         { provide: getRepositoryToken(Inscripcion), useValue: inscripcionRepo },
-        { provide: SupervisaService, useValue: supervisaService },
+        {
+          provide: getRepositoryToken(Dicta),
+          useValue: { find: jest.fn().mockResolvedValue([]) },
+        },
+        {
+          provide: SupervisaService,
+          useValue: {
+            ...supervisaService,
+            idsTutoresDeEstudiante: jest.fn().mockResolvedValue([]),
+          },
+        },
+        provideEventEmitterMock(),
+        {
+          provide: DocenteContextService,
+          useValue: { assertAsesorCurso: jest.fn() },
+        },
       ],
     }).compile();
 

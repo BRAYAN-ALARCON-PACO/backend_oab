@@ -544,7 +544,7 @@ export class SupervisaTutorDashboardService {
         idInscripcion,
         estado: EstadoCitacion.PROGRAMADA,
       },
-      relations: { docente: { usuario: true } },
+      relations: { emisor: true },
       order: { fechaCita: 'ASC', idCitacion: 'ASC' },
     });
     const proxima = citaciones.find((c) => c.fechaCita >= hoy);
@@ -556,7 +556,13 @@ export class SupervisaTutorDashboardService {
       fechaEmision: proxima.fechaEmision,
       fechaCita: proxima.fechaCita,
       estado: proxima.estado,
-      docente: docenteNombreTutor(proxima.docente),
+      docente: proxima.emisor
+        ? {
+            nombre: proxima.emisor.nombre,
+            paterno: proxima.emisor.paterno,
+            materno: proxima.emisor.materno ?? '',
+          }
+        : { nombre: '', paterno: '', materno: '' },
     };
   }
 

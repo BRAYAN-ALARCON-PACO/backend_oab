@@ -43,8 +43,6 @@ export class Docente {
   @OneToMany(() => Observacion, (observacion) => observacion.docente)
   observaciones: Observacion[];
 
-  @OneToMany(() => Citacion, (citacion) => citacion.docente)
-  citaciones: Citacion[];
 
   @OneToMany(() => Comunicado, (comunicado) => comunicado.docente)
   comunicados: Comunicado[];

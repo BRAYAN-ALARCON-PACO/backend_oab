@@ -7,13 +7,12 @@ import {
   Patch,
   Post,
   Query,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
-import { FechaPipe } from '../../common/pipes/fecha.pipe';
 import { IdPipe } from '../../common/pipes/id.pipe';
 import { ActualizarAnuncioDto, CrearAnuncioDto } from './dto/anuncio.dto';
 import { AnuncioService } from './anuncio.service';
@@ -31,35 +30,22 @@ export class AnuncioController {
     return this.anuncioService.crear(dto, usuario);
   }
 
-  @Public()
   @Get()
-  listar(@Query('fecha', new FechaPipe()) fecha?: string) {
-    if (fecha) {
-      return this.anuncioService.listarPorFecha(fecha);
-    }
-    return this.anuncioService.listar();
-  }
-
-  @Get('nivel/:idNivel')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
-  listarPorNivel(@Param('idNivel', IdPipe) idNivel: number) {
-    return this.anuncioService.listarPorNivel(idNivel);
+  listar(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Query('periodo') periodo?: 'proximos' | 'pasados',
+    @Query('page', new ParseIntPipe({ optional: true })) page?: number,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+  ) {
+    return this.anuncioService.listar(usuario, { periodo, page, limit });
   }
 
   @Get(':id')
-  @Roles(
-    NombreRol.ADMINISTRADOR,
-    NombreRol.DOCENTE,
-    NombreRol.TUTOR,
-    NombreRol.ESTUDIANTE,
-  )
-  obtener(@Param('id', IdPipe) id: number) {
-    return this.anuncioService.obtener(id);
+  obtener(
+    @Param('id', IdPipe) id: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+  ) {
+    return this.anuncioService.obtener(id, usuario);
   }
 
   @Patch(':id')

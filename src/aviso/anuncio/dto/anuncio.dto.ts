@@ -1,5 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMinSize,
+  IsArray,
   IsDateString,
   IsInt,
   IsNotEmpty,
@@ -43,7 +45,7 @@ export class CrearAnuncioDto {
   @Transform(({ value }: { value: unknown }) => texto(value))
   @IsString()
   @IsNotEmpty({ message: 'El título es obligatorio' })
-  @MaxLength(200)
+  @MaxLength(150)
   titulo: string;
 
   @Transform(({ value }: { value: unknown }) => normalizarHora(value))
@@ -68,10 +70,12 @@ export class CrearAnuncioDto {
   })
   urlImagen?: string | null;
 
+  @IsArray({ message: 'idsNivel debe ser un arreglo de identificadores' })
+  @ArrayMinSize(1, { message: 'Debe indicar al menos un nivel' })
   @Type(() => Number)
-  @IsInt({ message: 'El nivel debe ser un identificador entero' })
-  @Min(1)
-  idNivel: number;
+  @IsInt({ each: true, message: 'Cada nivel debe ser un identificador entero' })
+  @Min(1, { each: true })
+  idsNivel: number[];
 }
 
 export class ActualizarAnuncioDto {
@@ -83,7 +87,7 @@ export class ActualizarAnuncioDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: 'El título no puede estar vacío' })
-  @MaxLength(200)
+  @MaxLength(150)
   titulo?: string;
 
   @Transform(({ value }: { value: unknown }) => normalizarHora(value))
@@ -109,4 +113,5 @@ export class ActualizarAnuncioDto {
     message: `La imagen debe ser una ruta bajo ${IMAGENES_URL_PREFIX}/`,
   })
   urlImagen?: string | null;
+
 }

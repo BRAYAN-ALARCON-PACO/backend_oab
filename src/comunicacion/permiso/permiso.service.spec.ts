@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
+import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
+import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Tutor } from '../../usuario/tutor/entities/tutor.entity';
 import { Asistencia } from '../asistencia/entities/asistencia.entity';
@@ -18,7 +21,10 @@ describe('PermisoService', () => {
         { provide: getRepositoryToken(Tutor), useValue: {} },
         { provide: getRepositoryToken(Administrador), useValue: {} },
         { provide: getRepositoryToken(Asistencia), useValue: {} },
+        { provide: getRepositoryToken(Inscripcion), useValue: {} },
+        { provide: getRepositoryToken(Paralelo), useValue: {} },
         { provide: SupervisaService, useValue: {} },
+        provideEventEmitterMock(),
       ],
     }).compile();
 

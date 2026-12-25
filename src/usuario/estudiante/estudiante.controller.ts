@@ -57,7 +57,7 @@ export class EstudianteController {
   }
 
   @Get()
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  @Roles(NombreRol.ADMINISTRADOR)
   listar() {
     return this.estudianteService.listar();
   }
@@ -193,6 +193,19 @@ export class EstudianteController {
     return this.orientacionEstudianteService.resultados(usuario.idUsuario);
   }
 
+  @Get('orientacion/estado')
+  @Roles(NombreRol.ESTUDIANTE)
+  @Header('Cache-Control', 'no-store')
+  orientacionEstado(@CurrentUser() usuario: UsuarioAutenticado) {
+    return this.orientacionEstudianteService.estadoOrientacion(usuario.idUsuario);
+  }
+
+  @Post('orientacion/finalizar')
+  @Roles(NombreRol.ESTUDIANTE)
+  orientacionFinalizar(@CurrentUser() usuario: UsuarioAutenticado) {
+    return this.orientacionEstudianteService.finalizarTest(usuario.idUsuario);
+  }
+
   @Get('mi-informe-vocacional')
   @Roles(NombreRol.ESTUDIANTE)
   @Header('Cache-Control', 'no-store')
@@ -203,7 +216,7 @@ export class EstudianteController {
   }
 
   @Get(':id')
-  @Roles(NombreRol.ADMINISTRADOR, NombreRol.DOCENTE)
+  @Roles(NombreRol.ADMINISTRADOR)
   obtener(@Param('id', IdPipe) id: number) {
     return this.estudianteService.obtener(id);
   }
