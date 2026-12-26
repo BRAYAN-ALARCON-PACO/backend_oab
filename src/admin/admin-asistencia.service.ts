@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { resolverGestionConsultada } from '../common/utils/gestion.util';
 import { listarInscripcionesParaleloGestion } from '../common/utils/inscripcion-vigente.util';
 import { Asistencia } from '../comunicacion/asistencia/entities/asistencia.entity';
@@ -38,7 +38,6 @@ export class AdminAsistenciaService {
         where: {
           fecha,
           idUsuarioEstudiante: In(idsEst),
-          idMateria: IsNull(),
         },
       });
     }

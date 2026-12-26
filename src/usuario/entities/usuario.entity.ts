@@ -44,8 +44,8 @@ export class Usuario {
   @Column({ name: 'cambio_pswd', default: true })
   cambioPswd: boolean;
 
-  @Column({ name: 'activo', default: true })
-  activo: boolean;
+  @Column({ name: 'estado', default: true })
+  estado: boolean;
 
   @ManyToOne(() => Rol, { nullable: false })
   @JoinColumn({ name: 'id_rol' })

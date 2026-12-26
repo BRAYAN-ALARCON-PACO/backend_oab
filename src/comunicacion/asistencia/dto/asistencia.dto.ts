@@ -30,12 +30,6 @@ export class CrearAsistenciaDto {
   @IsInt({ message: 'El permiso debe ser un identificador entero' })
   @Min(1, { message: 'Debe indicar el permiso cuando el estado es PERMISO' })
   idPermiso?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  idMateria?: number | null;
 }
 
 export class ActualizarAsistenciaDto {

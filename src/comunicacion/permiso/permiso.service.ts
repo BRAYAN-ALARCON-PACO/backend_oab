@@ -35,7 +35,9 @@ import type {
 } from './dto/permiso-tutor-publico';
 import { EstadoPermiso } from './enums/estado-permiso.enum';
 import { Permiso } from './entities/permiso.entity';
+import { EstadoAsistencia } from '../asistencia/enums/estado-asistencia.enum';
 import {
+  enumerarFechasRango,
   fechasPermisoEnGestionActual,
   permisoIntersectaGestion,
 } from './utils/permiso-gestion.util';
@@ -80,6 +82,7 @@ export class PermisoService {
       }),
     );
     if (esAdmin) {
+      await this.sincronizarAsistenciasPermisoAprobado(guardado);
       const tutores = await this.tutoresVinculadosPermiso(guardado);
       this.eventEmitter.emit(NOTIFICACION_EVENTOS.PERMISO_RESUELTO, {
         idPermiso: guardado.idPermiso,
@@ -456,6 +459,12 @@ export class PermisoService {
 
     await this.permisoRepo.save(permiso);
     if (
+      dto.estado === EstadoPermiso.APROBADO &&
+      estadoAnterior !== EstadoPermiso.APROBADO
+    ) {
+      await this.sincronizarAsistenciasPermisoAprobado(permiso);
+    }
+    if (
       (dto.estado === EstadoPermiso.APROBADO ||
         dto.estado === EstadoPermiso.RECHAZADO) &&
       estadoAnterior !== dto.estado
@@ -482,6 +491,37 @@ export class PermisoService {
     }
     await this.permisoRepo.remove(permiso);
     return { message: 'Permiso eliminado' };
+  }
+
+  private async sincronizarAsistenciasPermisoAprobado(
+    permiso: Permiso,
+  ): Promise<void> {
+    if (permiso.estado !== EstadoPermiso.APROBADO) {
+      return;
+    }
+    const estudiantes = await this.supervisaService.idsEstudiantesDeTutor(
+      permiso.idUsuarioTutor,
+    );
+    const fechas = enumerarFechasRango(permiso.fechaInicio, permiso.fechaFin);
+    for (const idUsuarioEstudiante of estudiantes) {
+      for (const fecha of fechas) {
+        let fila = await this.asistenciaRepo.findOne({
+          where: { idUsuarioEstudiante, fecha },
+        });
+        if (fila) {
+          fila.estado = EstadoAsistencia.PERMISO;
+          fila.idPermiso = permiso.idPermiso;
+        } else {
+          fila = this.asistenciaRepo.create({
+            fecha,
+            estado: EstadoAsistencia.PERMISO,
+            idUsuarioEstudiante,
+            idPermiso: permiso.idPermiso,
+          });
+        }
+        await this.asistenciaRepo.save(fila);
+      }
+    }
   }
 
   private resolverIdTutor(

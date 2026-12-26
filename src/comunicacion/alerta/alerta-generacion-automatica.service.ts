@@ -21,8 +21,6 @@ import { Alerta } from './entities/alerta.entity';
 
 export const MOTIVO_AUTO_PREFIJO = 'Seguimiento semanal: ';
 
-type ClaveParalelo = `${number}:${number}`;
-
 type CandidatoAlerta = {
   inscripcion: Inscripcion;
   nivel: number;
@@ -88,7 +86,7 @@ export class AlertaGeneracionAutomaticaService {
       String(i.fecha).startsWith(`${gestion}-`),
     );
 
-    const porParalelo = new Map<ClaveParalelo, Inscripcion[]>();
+    const porParalelo = new Map<string, Inscripcion[]>();
     for (const ins of inscripcionesGestion) {
       const clave = `${ins.idGrado}:${ins.idParalelo}`;
       const lista = porParalelo.get(clave) ?? [];

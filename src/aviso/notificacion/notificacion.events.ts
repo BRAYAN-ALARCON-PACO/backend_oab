@@ -6,6 +6,7 @@ export const NOTIFICACION_EVENTOS = {
   PERMISO_RESUELTO: 'permiso.resuelto',
   INFORME_PENDIENTE: 'informe.pendiente',
   INFORME_APROBADO: 'informe.aprobado',
+  INFORME_RECHAZADO: 'informe.rechazado',
   ASISTENCIA_FALTA: 'asistencia.falta',
 } as const;
 
@@ -51,6 +52,11 @@ export type InformePendientePayload = {
 };
 
 export type InformeAprobadoPayload = {
+  idInforme: number;
+  idUsuarioEstudiante: number;
+};
+
+export type InformeRechazadoPayload = {
   idInforme: number;
   idUsuarioEstudiante: number;
 };

@@ -71,19 +71,47 @@ export class OrientacionEstudianteService {
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  async estadoOrientacion(idUsuario: number) {
-    const gestion = anioActualEnZonaLaPaz();
-    const informe = await this.informeRepo.findOne({
+  private async informeRecienteGestion(
+    idUsuario: number,
+    gestion: number,
+  ): Promise<InformeVocacional | undefined> {
+    const informes = await this.informeRepo.find({
       where: { idUsuarioEstudiante: idUsuario },
       order: { idInforme: 'DESC' },
     });
-    if (!informe || !String(informe.fecha).startsWith(`${gestion}-`)) {
-      return { finalizado: false };
+    return informes.find((i) => String(i.fecha).startsWith(`${gestion}-`));
+  }
+
+  async estadoOrientacion(idUsuario: number) {
+    const gestion = anioActualEnZonaLaPaz();
+    const informe = await this.informeRecienteGestion(idUsuario, gestion);
+    if (!informe) {
+      return { finalizado: false, puedeRepetir: false };
+    }
+    if (
+      informe.estado === EstadoInformeVocacional.EN_REVISION ||
+      informe.estado === EstadoInformeVocacional.APROBADO
+    ) {
+      return {
+        finalizado: true,
+        idInforme: informe.idInforme,
+        estadoInforme: informe.estado,
+        puedeRepetir: false,
+      };
+    }
+    if (informe.estado === EstadoInformeVocacional.RECHAZADO) {
+      return {
+        finalizado: false,
+        idInforme: informe.idInforme,
+        estadoInforme: informe.estado,
+        puedeRepetir: true,
+      };
     }
     return {
-      finalizado: true,
+      finalizado: false,
       idInforme: informe.idInforme,
       estadoInforme: informe.estado,
+      puedeRepetir: false,
     };
   }
 
@@ -91,8 +119,20 @@ export class OrientacionEstudianteService {
     return this.dataSource.transaction(async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock($1)', [idUsuario]);
 
-      const estado = await this.estadoOrientacion(idUsuario);
-      if (estado.finalizado) {
+      const gestion = anioActualEnZonaLaPaz();
+      const informeRepo = manager.getRepository(InformeVocacional);
+      const informes = await informeRepo.find({
+        where: { idUsuarioEstudiante: idUsuario },
+        order: { idInforme: 'DESC' },
+      });
+      const reciente = informes.find((i) =>
+        String(i.fecha).startsWith(`${gestion}-`),
+      );
+      if (
+        reciente &&
+        (reciente.estado === EstadoInformeVocacional.EN_REVISION ||
+          reciente.estado === EstadoInformeVocacional.APROBADO)
+      ) {
         throw new ConflictException(
           'El test de orientación ya fue finalizado en la gestión vigente',
         );
@@ -115,7 +155,6 @@ export class OrientacionEstudianteService {
         );
       }
       const resultados = await this.resultados(idUsuario);
-      const informeRepo = manager.getRepository(InformeVocacional);
       const informe = await informeRepo.save(
         informeRepo.create({
           fecha: fechaCadenaHoyEnZonaLaPaz(),

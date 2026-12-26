@@ -125,7 +125,7 @@ export class UsuarioService {
       throw new ForbiddenException('No puede desactivar su propia cuenta');
     }
     const usuario = await this.buscarPorId(idUsuario);
-    const eraActivo = usuario.activo !== false;
+    const eraActivo = usuario.estado !== false;
     if (
       !estado &&
       (usuario.rol.nombre as NombreRol) === NombreRol.ADMINISTRADOR &&
@@ -133,7 +133,7 @@ export class UsuarioService {
     ) {
       const activos = await this.usuarioRepo.count({
         where: {
-          activo: true,
+          estado: true,
           rol: { nombre: NombreRol.ADMINISTRADOR },
         },
       });
@@ -143,7 +143,7 @@ export class UsuarioService {
         );
       }
     }
-    usuario.activo = estado;
+    usuario.estado = estado;
     await this.usuarioRepo.save(usuario);
     const afectado = await this.buscarPorId(idUsuario);
     this.logActividad.registrar({

@@ -12,6 +12,7 @@ import {
   NOTIFICACION_EVENTOS,
   type InformeAprobadoPayload,
   type InformePendientePayload,
+  type InformeRechazadoPayload,
 } from '../../aviso/notificacion/notificacion.events';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
 import { Psicologo } from '../../usuario/psicologo/entities/psicologo.entity';
@@ -172,6 +173,15 @@ export class InformeVocacionalService {
         idInforme: informe.idInforme,
         idUsuarioEstudiante: informe.idUsuarioEstudiante,
       } satisfies InformeAprobadoPayload);
+    }
+    if (
+      dto.estado === EstadoInformeVocacional.RECHAZADO &&
+      estadoAnterior !== EstadoInformeVocacional.RECHAZADO
+    ) {
+      this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_RECHAZADO, {
+        idInforme: informe.idInforme,
+        idUsuarioEstudiante: informe.idUsuarioEstudiante,
+      } satisfies InformeRechazadoPayload);
     }
     return this.obtener(idInforme, usuario);
   }

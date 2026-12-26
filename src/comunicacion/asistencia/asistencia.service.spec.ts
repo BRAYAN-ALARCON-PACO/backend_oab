@@ -6,6 +6,7 @@ import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity'
 import { Supervisa } from '../../usuario/supervisa/entities/supervisa.entity';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { LogActividadService } from '../../log-actividad/log-actividad.service';
 import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
 import { Trimestre } from '../../estructura/trimestre/entities/trimestre.entity';
@@ -53,6 +54,10 @@ describe('AsistenciaService (acceso tutor)', () => {
           },
         },
         provideEventEmitterMock(),
+        {
+          provide: LogActividadService,
+          useValue: { registrar: jest.fn() },
+        },
       ],
     }).compile();
 

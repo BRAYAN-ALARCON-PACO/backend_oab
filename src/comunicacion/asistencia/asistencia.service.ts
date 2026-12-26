@@ -6,7 +6,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, IsNull, Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
+import { AccionLog } from '../../common/enums/accion-log.enum';
+import { LogActividadService } from '../../log-actividad/log-actividad.service';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import {
@@ -70,6 +72,7 @@ export class AsistenciaService {
     private readonly inscripcionRepo: Repository<Inscripcion>,
     private readonly supervisaService: SupervisaService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly logActividad: LogActividadService,
   ) {}
 
   private emitAsistenciaFalta(
@@ -93,6 +96,12 @@ export class AsistenciaService {
         'Solo un administrador puede registrar asistencia con estado PERMISO',
       );
     }
+    if (usuario?.rol === NombreRol.DOCENTE) {
+      await this.assertDocenteDictaEstudiante(
+        usuario.idUsuario,
+        dto.idUsuarioEstudiante,
+      );
+    }
     await this.assertEstudiante(dto.idUsuarioEstudiante);
     const idPermiso = await this.resolverIdPermiso(
       dto.estado,
@@ -101,18 +110,14 @@ export class AsistenciaService {
       dto.fecha,
     );
 
-    const idMateria = dto.idMateria ?? null;
     const existente = await this.asistenciaRepo.findOne({
       where: {
         idUsuarioEstudiante: dto.idUsuarioEstudiante,
         fecha: dto.fecha,
-        idMateria: idMateria == null ? IsNull() : idMateria,
       },
     });
     if (existente) {
-      throw new ConflictException(
-        'Ya existe un registro de asistencia para ese estudiante en esa fecha',
-      );
+      return this.actualizar(existente.idAsistencia, dto, usuario);
     }
 
     const guardado = await this.asistenciaRepo.save(
@@ -121,7 +126,6 @@ export class AsistenciaService {
         estado: dto.estado,
         idUsuarioEstudiante: dto.idUsuarioEstudiante,
         idPermiso,
-        idMateria,
       }),
     );
     if (dto.estado === EstadoAsistencia.FALTA) {
@@ -130,6 +134,15 @@ export class AsistenciaService {
         dto.idUsuarioEstudiante,
         dto.fecha,
       );
+    }
+    if (usuario) {
+      this.logActividad.registrar({
+        idUsuario: usuario.idUsuario,
+        accion: AccionLog.ACTUALIZACION,
+        entidad: 'asistencia',
+        idEntidad: guardado.idAsistencia,
+        detalle: `Asistencia ${dto.estado} estudiante ${dto.idUsuarioEstudiante} ${dto.fecha}`,
+      });
     }
     return this.obtener(guardado.idAsistencia);
   }
@@ -251,6 +264,12 @@ export class AsistenciaService {
     if (!asistencia) {
       throw new NotFoundException('Asistencia no encontrada');
     }
+    if (usuario?.rol === NombreRol.DOCENTE) {
+      await this.assertDocenteDictaEstudiante(
+        usuario.idUsuario,
+        asistencia.idUsuarioEstudiante,
+      );
+    }
 
     const fecha = dto.fecha ?? asistencia.fecha;
     const estado = dto.estado ?? asistencia.estado;
@@ -309,6 +328,15 @@ export class AsistenciaService {
         asistencia.fecha,
       );
     }
+    if (usuario && (dto.estado !== undefined || dto.fecha !== undefined)) {
+      this.logActividad.registrar({
+        idUsuario: usuario.idUsuario,
+        accion: AccionLog.ACTUALIZACION,
+        entidad: 'asistencia',
+        idEntidad: asistencia.idAsistencia,
+        detalle: `Asistencia ${estado} estudiante ${asistencia.idUsuarioEstudiante} ${asistencia.fecha}`,
+      });
+    }
     return this.obtener(idAsistencia);
   }
 
@@ -336,6 +364,36 @@ export class AsistenciaService {
       throw new NotFoundException('Asistencia no encontrada');
     }
     return asistencia;
+  }
+
+  private async assertDocenteDictaEstudiante(
+    idUsuarioDocente: number,
+    idUsuarioEstudiante: number,
+  ): Promise<void> {
+    const gestion = anioActualEnZonaLaPaz();
+    const inscripciones = await this.inscripcionRepo.find({
+      where: { idUsuarioEstudiante, estado: EstadoInscripcion.ACTIVA },
+    });
+    const ins = inscripciones.find(
+      (item) => anioDeCadenaFecha(item.fecha) === gestion,
+    );
+    if (!ins) {
+      throw new ForbiddenException(
+        'El estudiante no tiene inscripción activa en la gestión vigente',
+      );
+    }
+    const dicta = await this.dictaRepo.findOne({
+      where: {
+        idUsuarioDocente,
+        idGrado: ins.idGrado,
+        idParalelo: ins.idParalelo,
+      },
+    });
+    if (!dicta || anioDeCadenaFecha(dicta.fecha) !== gestion) {
+      throw new ForbiddenException(
+        'No dicta en el paralelo del estudiante en la gestión vigente',
+      );
+    }
   }
 
   private async assertEstudiante(idUsuarioEstudiante: number): Promise<void> {

@@ -28,7 +28,7 @@ export function usuarioPublico(usuario: Usuario) {
     username: usuario.username,
     ci: usuario.ci,
     cambioPswd: usuario.cambioPswd,
-    estado: usuario.activo ?? true,
+    estado: usuario.estado ?? true,
     rol: rolPublico(usuario.rol),
   };
 

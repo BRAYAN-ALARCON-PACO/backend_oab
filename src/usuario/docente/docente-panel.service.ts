@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, IsNull, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { normalizarNombreDia } from '../../common/utils/fecha-la-paz.util';
 import { listarInscripcionesParaleloGestion } from '../../common/utils/inscripcion-vigente.util';
 import { Alerta } from '../../comunicacion/alerta/entities/alerta.entity';
@@ -156,7 +156,6 @@ export class DocentePanelService {
     idParalelo: number,
     fecha: string,
     gestionParam?: number,
-    idMateria?: number | null,
   ) {
     const gestion = this.contexto.resolveGestion(gestionParam);
     await this.contexto.assertAccesoCurso(
@@ -179,7 +178,6 @@ export class DocentePanelService {
         where: {
           fecha,
           idUsuarioEstudiante: In(idsEst),
-          idMateria: idMateria != null && idMateria > 0 ? idMateria : IsNull(),
         },
       });
     }

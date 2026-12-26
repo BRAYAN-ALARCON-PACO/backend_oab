@@ -107,8 +107,6 @@ export class DocenteController {
     @Param('idParalelo', IdPipe) idParalelo: number,
     @Query('fecha', FechaPipe) fecha: string,
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
-    @Query('idMateria', new ParseIntPipe({ optional: true }))
-    idMateria?: number,
   ) {
     return this.panelService.asistenciaParaleloPorFecha(
       usuario.idUsuario,
@@ -116,7 +114,6 @@ export class DocenteController {
       idParalelo,
       fecha,
       gestion,
-      idMateria,
     );
   }
 

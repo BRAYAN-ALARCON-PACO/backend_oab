@@ -56,7 +56,7 @@ export class AuthService {
     if (!usuario.rol?.activo) {
       throw new UnauthorizedException('El rol del usuario está inactivo');
     }
-    if (usuario.activo === false) {
+    if (usuario.estado === false) {
       throw new UnauthorizedException('El usuario está inactivo');
     }
     delete (usuario as { password?: string }).password;
@@ -114,7 +114,7 @@ export class AuthService {
     if (!usuario.rol?.activo) {
       throw new UnauthorizedException('El rol del usuario está inactivo');
     }
-    if (usuario.activo === false) {
+    if (usuario.estado === false) {
       throw new UnauthorizedException('El usuario está inactivo');
     }
 
@@ -190,7 +190,7 @@ export class AuthService {
       const usuario = await this.usuarioService.buscarParaAutenticacion(
         payload.sub,
       );
-      if (!usuario?.rol?.activo || usuario.activo === false) {
+      if (!usuario?.rol?.activo || usuario.estado === false) {
         return null;
       }
       return {

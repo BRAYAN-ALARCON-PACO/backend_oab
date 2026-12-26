@@ -26,7 +26,7 @@ export class DestinatariosService {
 
   async idsUsuariosActivosPorRol(nombreRol: NombreRol): Promise<number[]> {
     const filas = await this.usuarioRepo.find({
-      where: { activo: true, rol: { nombre: nombreRol } },
+      where: { estado: true, rol: { nombre: nombreRol } },
       relations: ['rol'],
       select: { idUsuario: true },
     });

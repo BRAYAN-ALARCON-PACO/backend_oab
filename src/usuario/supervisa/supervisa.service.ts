@@ -66,6 +66,14 @@ export class SupervisaService {
     }
   }
 
+  async idsEstudiantesDeTutor(idUsuarioTutor: number): Promise<number[]> {
+    const filas = await this.supervisaRepo.find({
+      where: { idUsuarioTutor },
+      select: ['idUsuarioEstudiante'],
+    });
+    return filas.map((f) => f.idUsuarioEstudiante);
+  }
+
   async estudiantesDeTutor(
     idTutor: number,
   ): Promise<EstudianteSupervisadoPublico[]> {

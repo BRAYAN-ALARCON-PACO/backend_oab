@@ -54,7 +54,7 @@ export class NotificacionService {
 
   async idsUsuariosActivosPorRol(nombreRol: NombreRol): Promise<number[]> {
     const filas = await this.usuarioRepo.find({
-      where: { activo: true, rol: { nombre: nombreRol } },
+      where: { estado: true, rol: { nombre: nombreRol } },
       relations: ['rol'],
       select: { idUsuario: true },
     });
@@ -116,7 +116,7 @@ export class NotificacionService {
     for (let i = 0; i < unicos.length; i += LOTE_USUARIOS) {
       const tramo = unicos.slice(i, i + LOTE_USUARIOS);
       const activos = await usuarioRepo.find({
-        where: { idUsuario: In(tramo), activo: true },
+        where: { idUsuario: In(tramo), estado: true },
         select: { idUsuario: true },
       });
       if (activos.length === 0) {

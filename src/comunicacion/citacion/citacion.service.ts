@@ -398,7 +398,7 @@ export class CitacionService {
 
   private async assertEmisor(idUsuarioEmisor: number): Promise<void> {
     const u = await this.usuarioRepo.findOne({
-      where: { idUsuario: idUsuarioEmisor, activo: true },
+      where: { idUsuario: idUsuarioEmisor, estado: true },
     });
     if (!u) {
       throw new NotFoundException('Usuario emisor no encontrado');

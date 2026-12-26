@@ -69,20 +69,21 @@ export class AdminController {
 
   @Post('asistencia')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
-  crearAsistencia(@Body() dto: CrearAsistenciaDto) {
-    return this.asistenciaService.crear({
-      ...dto,
-      idMateria: dto.idMateria ?? null,
-    });
+  crearAsistencia(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Body() dto: CrearAsistenciaDto,
+  ) {
+    return this.asistenciaService.crear(dto, usuario);
   }
 
   @Patch('asistencia/:id')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
   actualizarAsistencia(
+    @CurrentUser() usuario: UsuarioAutenticado,
     @Param('id', IdPipe) id: number,
     @Body() dto: ActualizarAsistenciaDto,
   ) {
-    return this.asistenciaService.actualizar(id, dto);
+    return this.asistenciaService.actualizar(id, dto, usuario);
   }
 
   @Get('permisos')

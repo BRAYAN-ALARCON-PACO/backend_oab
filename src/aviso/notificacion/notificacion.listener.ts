@@ -11,6 +11,7 @@ import {
   type ComunicadoPublicadoPayload,
   type InformeAprobadoPayload,
   type InformePendientePayload,
+  type InformeRechazadoPayload,
   type PermisoResueltoPayload,
   type PermisoSolicitadoPayload,
 } from './notificacion.events';
@@ -151,6 +152,21 @@ export class NotificacionListener {
     }
   }
 
+  @OnEvent(NOTIFICACION_EVENTOS.INFORME_RECHAZADO)
+  async onInformeRechazado(payload: InformeRechazadoPayload) {
+    try {
+      await this.notificacionService.notificar([payload.idUsuarioEstudiante], {
+        tipo: TipoNotificacion.INFORME,
+        titulo: 'Tu informe fue devuelto',
+        mensaje:
+          'El psicólogo devolvió tu informe. Puedes volver a responder el test.',
+        idReferencia: payload.idInforme,
+      });
+    } catch (err) {
+      this.logger.warn(`onInformeRechazado: ${err}`);
+    }
+  }
+
   @OnEvent(NOTIFICACION_EVENTOS.INFORME_APROBADO)
   async onInformeAprobado(payload: InformeAprobadoPayload) {
     try {
@@ -183,7 +199,8 @@ export class NotificacionListener {
         tipo: TipoNotificacion.ASISTENCIA,
         titulo: `Falta registrada: ${nombre}`,
         mensaje: `Se registró una falta el ${payload.fecha}`,
-        idReferencia: payload.idAsistencia,
+        idReferencia: payload.idUsuarioEstudiante,
+        dedupePorDia: true,
       });
     } catch (err) {
       this.logger.warn(`onAsistenciaFalta: ${err}`);

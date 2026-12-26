@@ -42,7 +42,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!usuario.rol?.activo) {
       throw new UnauthorizedException('El rol del usuario está inactivo');
     }
-    if (usuario.activo === false) {
+    if (usuario.estado === false) {
       throw new UnauthorizedException('El usuario está inactivo');
     }
     const rol = usuario.rol.nombre as NombreRol;
