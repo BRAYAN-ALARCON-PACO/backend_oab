@@ -43,3 +43,15 @@ Se resuelve por lote según tipo: inscripción (alerta/citación), asistencia, i
 ## Alertas automáticas (backend)
 
 Variables: `ALERTA_UMBRAL_CRITICO` (p. ej. 40), `ALERTA_MARGEN_PRECAUCION` (10), `ALERTA_TOPE_PRECAUCION` (cantidad de estudiantes en banda de precaución, p. ej. 4). Nivel 4: promedio ≤ umbral. Nivel 3: banda (umbral, umbral+margen], top N por paralelo. Motivo con prefijo `Seguimiento semanal: `.
+
+## Datos demo (desarrollo)
+
+Comando (solo si `NODE_ENV !== production`):
+
+```bash
+npm run notificaciones:demo -- <username>
+```
+
+- Elimina notificaciones previas del usuario cuyo título empieza con `[DEMO]`.
+- Crea una fila por cada `TipoNotificacion` (10), con fechas en La Paz (hoy ×2, ayer, hace 2/3/6/10 días), mezcla de leídas y no leídas, e `idReferencia` distintos.
+- Sirve para probar el centro de notificaciones (secciones Hoy / Ayer / Esta semana / Anteriores) sin tocar el contrato HTTP.

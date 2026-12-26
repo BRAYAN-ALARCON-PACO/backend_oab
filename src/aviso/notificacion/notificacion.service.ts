@@ -146,8 +146,8 @@ export class NotificacionService {
           mensaje: datos.mensaje,
           idReferencia: datos.idReferencia ?? null,
           idUsuario,
-          esLeida: false,
-          fecha: fechaHoy,
+          esLeida: datos.esLeida ?? false,
+          fecha: datos.fecha ?? fechaHoy,
         }),
       );
       guardadas.push(...(await repo.save(filas)));
