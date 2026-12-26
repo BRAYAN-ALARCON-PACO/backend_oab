@@ -54,4 +54,5 @@ npm run notificaciones:demo -- <username>
 
 - Elimina notificaciones previas del usuario cuyo título empieza con `[DEMO]`.
 - Crea una fila por cada `TipoNotificacion` (10), con fechas en La Paz (hoy ×2, ayer, hace 2/3/6/10 días), mezcla de leídas y no leídas, e `idReferencia` distintos.
-- Sirve para probar el centro de notificaciones (secciones Hoy / Ayer / Esta semana / Anteriores) sin tocar el contrato HTTP.
+- **`idReferencia` en demo:** por tipo se intenta usar un id real accesible para el usuario del CLI: estudiante propio o tutelados (`supervisa`), vía inscripción vigente cuando aplica (alerta, citación, evaluación). Comunicado, permiso, anuncio o informe global si no hay vínculo. Si no existe fila en BD, se usa `1000 + índice` (como antes). Sirve para probar navegación con `?ref=` y resaltado en listas.
+- Sirve para probar el centro de notificaciones (secciones Hoy / Ayer / Hace N días) sin tocar el contrato HTTP.
