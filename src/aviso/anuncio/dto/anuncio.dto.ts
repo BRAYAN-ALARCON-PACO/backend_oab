@@ -113,5 +113,4 @@ export class ActualizarAnuncioDto {
     message: `La imagen debe ser una ruta bajo ${IMAGENES_URL_PREFIX}/`,
   })
   urlImagen?: string | null;
-
 }

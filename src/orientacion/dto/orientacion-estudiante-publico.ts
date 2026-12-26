@@ -20,7 +20,9 @@ export function catalogoOrientacionEstudiante(
       ...testPublico(test),
       dimensiones: [...(test.dimensiones ?? [])]
         .sort((a, b) => a.idDimension - b.idDimension)
-        .map((dimension) => dimensionCatalogo(dimension, preguntasPorDimension)),
+        .map((dimension) =>
+          dimensionCatalogo(dimension, preguntasPorDimension),
+        ),
     })),
   };
 }
@@ -100,7 +102,10 @@ export function mapaNombresMateria(
 export function mapaNombresCarrera(
   carreras: Carrera[],
 ): Map<number, { nombre: string; descripcion: string | null }> {
-  const mapa = new Map<number, { nombre: string; descripcion: string | null }>();
+  const mapa = new Map<
+    number,
+    { nombre: string; descripcion: string | null }
+  >();
   for (const c of carreras) {
     mapa.set(c.idCarrera, {
       nombre: c.nombre,

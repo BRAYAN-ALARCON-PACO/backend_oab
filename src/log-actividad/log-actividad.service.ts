@@ -32,7 +32,9 @@ export class LogActividadService {
     });
     void this.logRepo.save(log).catch((error: unknown) => {
       const msg = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`No se pudo registrar actividad (${datos.accion}): ${msg}`);
+      this.logger.warn(
+        `No se pudo registrar actividad (${datos.accion}): ${msg}`,
+      );
     });
   }
 

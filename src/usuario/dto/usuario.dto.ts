@@ -7,7 +7,10 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import { CI_VALIDO, USERNAME_VALIDO } from '../../common/constants/auth.constants';
+import {
+  CI_VALIDO,
+  USERNAME_VALIDO,
+} from '../../common/constants/auth.constants';
 
 function texto(value: unknown): unknown {
   return typeof value === 'string' ? value.trim() : value;
@@ -92,7 +95,6 @@ export class ActualizarUsuarioDto {
   @IsString()
   @Matches(CI_VALIDO, { message: 'El CI no tiene un formato válido' })
   ci?: string;
-
 }
 
 export class ActualizarEstadoUsuarioDto {

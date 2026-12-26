@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CargoAdministrador } from '../../../common/enums/cargo-administrador.enum';
 import { ActualizarUsuarioDto, CrearUsuarioDto } from '../../dto/usuario.dto';
 

@@ -32,8 +32,8 @@ export class EstudianteService {
     const fecNaci = this.validarFecha(dto.fecNaci);
     const rude = dto.rude.trim();
     try {
-      const { idUsuario, passwordTemporal } =
-        await this.dataSource.transaction(async (manager) => {
+      const { idUsuario, passwordTemporal } = await this.dataSource.transaction(
+        async (manager) => {
           await this.assertRudeLibre(manager, rude);
           const { usuario, passwordTemporal: temporal } =
             await this.usuarioService.crearUsuario(
@@ -54,7 +54,8 @@ export class EstudianteService {
             idUsuario: usuario.idUsuario,
             passwordTemporal: temporal,
           };
-        });
+        },
+      );
       this.logActividad.registrar({
         idUsuario,
         accion: AccionLog.REGISTRO,

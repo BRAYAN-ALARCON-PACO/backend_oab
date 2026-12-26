@@ -39,7 +39,6 @@ import {
   itemAsistenciaTutor,
   RELACIONES_ASISTENCIA_TUTOR,
   type AsistenciaTutorPublico,
-  type PeriodoGestionAsistenciaTutor,
   type TrimestreAsistenciaTutor,
 } from './dto/asistencia-tutor-publico';
 import { Asistencia } from './entities/asistencia.entity';
@@ -175,7 +174,9 @@ export class AsistenciaService {
       delAnio = delAnio.filter((item) => item.estado === estadoFiltro);
     }
 
-    const itemsNormalizados = registros.map((item) => itemAsistenciaTutor(item));
+    const itemsNormalizados = registros.map((item) =>
+      itemAsistenciaTutor(item),
+    );
 
     const trimestres = await this.listarTrimestresGestionActual(anioVigente);
     const periodoGestion = periodoGestionDesdeTrimestres(trimestres);

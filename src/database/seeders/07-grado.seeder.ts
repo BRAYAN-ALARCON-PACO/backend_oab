@@ -14,7 +14,8 @@ const ORDINALES = [
 export const gradoSeeder: Seeder = {
   name: '07-grado.seeder.ts',
   async run(manager, ctx) {
-    const idNivelSec = ctx.grados.get('__nivelIdSecundaria') ?? ctx.grados.get('__nivelId');
+    const idNivelSec =
+      ctx.grados.get('__nivelIdSecundaria') ?? ctx.grados.get('__nivelId');
     const idNivelPrim = ctx.grados.get('__nivelIdPrimaria');
     if (!idNivelSec) {
       throw new Error('Nivel secundaria no registrado en contexto');

@@ -3,9 +3,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 /**
  * Tabla psicologo, rol `psicologo` y migración de administradores con cargo PSICOLOGO legacy.
  */
-export class PsicologoRolAndMigrateCargo1797400000000
-  implements MigrationInterface
-{
+export class PsicologoRolAndMigrateCargo1797400000000 implements MigrationInterface {
   name = 'PsicologoRolAndMigrateCargo1797400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

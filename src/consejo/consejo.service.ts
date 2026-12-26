@@ -88,7 +88,10 @@ export class ConsejoService {
       (item) => anioDeCadenaFecha(item.fecha) === dto.gestion,
     );
 
-    const paresCurso = new Map<string, { idGrado: number; idParalelo: number }>();
+    const paresCurso = new Map<
+      string,
+      { idGrado: number; idParalelo: number }
+    >();
     for (const ins of inscripcionesGestion) {
       paresCurso.set(`${ins.idGrado}:${ins.idParalelo}`, {
         idGrado: ins.idGrado,
@@ -110,12 +113,13 @@ export class ConsejoService {
     const filasDetalle: Partial<ConsejoDetalle>[] = [];
 
     for (const ins of inscripcionesGestion) {
-      const detalle = await this.evaluacionService.detalleNotasTrimestreInscripcion(
-        ins.idInscripcion,
-        ins.idGrado,
-        ins.idParalelo,
-        dto.idTrimestre,
-      );
+      const detalle =
+        await this.evaluacionService.detalleNotasTrimestreInscripcion(
+          ins.idInscripcion,
+          ins.idGrado,
+          ins.idParalelo,
+          dto.idTrimestre,
+        );
       for (const materia of detalle.materias) {
         if (materia.notaTrimestre >= UMBRAL_CONSEJO) {
           continue;

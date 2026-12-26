@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Usuario } from '../../usuario/entities/usuario.entity';
 import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
@@ -12,7 +13,10 @@ import { CitacionService } from './citacion.service';
 describe('CitacionService (acceso estudiante)', () => {
   let service: CitacionService;
 
-  const citacionRepo = { find: jest.fn().mockResolvedValue([]), findOne: jest.fn() };
+  const citacionRepo = {
+    find: jest.fn().mockResolvedValue([]),
+    findOne: jest.fn(),
+  };
   const inscripcionRepo = {
     find: jest.fn().mockResolvedValue([{ idInscripcion: 1 }]),
     findOne: jest.fn(),
@@ -25,6 +29,10 @@ describe('CitacionService (acceso estudiante)', () => {
         CitacionService,
         { provide: getRepositoryToken(Citacion), useValue: citacionRepo },
         { provide: getRepositoryToken(Inscripcion), useValue: inscripcionRepo },
+        {
+          provide: getRepositoryToken(Dicta),
+          useValue: { findOne: jest.fn() },
+        },
         { provide: getRepositoryToken(Usuario), useValue: usuarioRepo },
         {
           provide: SupervisaService,

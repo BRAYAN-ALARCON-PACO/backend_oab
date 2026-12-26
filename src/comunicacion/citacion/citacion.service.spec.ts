@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Usuario } from '../../usuario/entities/usuario.entity';
 import { Citacion } from './entities/citacion.entity';
@@ -31,7 +32,14 @@ describe('CitacionService', () => {
         CitacionService,
         { provide: getRepositoryToken(Citacion), useValue: citacionRepo },
         { provide: getRepositoryToken(Inscripcion), useValue: inscripcionRepo },
-        { provide: getRepositoryToken(Usuario), useValue: { findOne: jest.fn() } },
+        {
+          provide: getRepositoryToken(Dicta),
+          useValue: { findOne: jest.fn() },
+        },
+        {
+          provide: getRepositoryToken(Usuario),
+          useValue: { findOne: jest.fn() },
+        },
         {
           provide: SupervisaService,
           useValue: {

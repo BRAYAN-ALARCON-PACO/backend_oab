@@ -78,10 +78,6 @@ import { Docente } from './entities/docente.entity';
     DocenteCalificacionService,
     DocenteAsesoriaService,
   ],
-  exports: [
-    DocenteService,
-    DocenteContextService,
-    DocenteCalificacionService,
-  ],
+  exports: [DocenteService, DocenteContextService, DocenteCalificacionService],
 })
 export class DocenteModule {}

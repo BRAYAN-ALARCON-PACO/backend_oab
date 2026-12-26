@@ -119,8 +119,7 @@ export class DatabaseSeedService implements OnModuleInit {
           usuario,
           cargo:
             (this.config.get<string>('SEED_ADMIN_CARGO') as
-              | CargoAdministrador
-              | undefined) ?? CargoAdministrador.DIRECCION,
+              CargoAdministrador | undefined) ?? CargoAdministrador.DIRECCION,
           descripcion: 'Cuenta inicial generada al arrancar el sistema',
         }),
       );

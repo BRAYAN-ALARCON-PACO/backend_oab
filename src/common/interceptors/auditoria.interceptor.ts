@@ -29,14 +29,14 @@ export class AuditoriaInterceptor implements NestInterceptor {
       context.getHandler(),
       context.getClass(),
     ]);
-    const request = context.switchToHttp().getRequest<
-      Request & { user?: UsuarioAutenticado }
-    >();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: UsuarioAutenticado }>();
     const method = request.method?.toUpperCase() ?? 'GET';
     const path = pathHttpSinPrefijoApi(request.path || request.url || '/');
     const user = request.user;
 
-  const accion = this.resolverAccion(method);
+    const accion = this.resolverAccion(method);
     if (!accion || isPublic || !user) {
       return next.handle();
     }

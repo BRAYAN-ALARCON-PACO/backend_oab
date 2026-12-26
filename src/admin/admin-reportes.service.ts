@@ -59,7 +59,9 @@ export class AdminReportesService {
           ? [u.paterno, u.materno, u.nombre].filter(Boolean).join(' ').trim()
           : null,
         curso:
-          grado && paralelo ? `${grado} ${paralelo}` : grado ?? paralelo ?? null,
+          grado && paralelo
+            ? `${grado} ${paralelo}`
+            : (grado ?? paralelo ?? null),
       };
     });
     return {
@@ -118,8 +120,9 @@ export class AdminReportesService {
     gestionParam?: number,
   ) {
     const gestion = resolverGestionConsultada(gestionParam);
-    const trimestres = (await this.trimestreRepo.find({ order: { numero: 'ASC' } }))
-      .filter((t) => anioDeCadenaFecha(t.fechaIni) === gestion);
+    const trimestres = (
+      await this.trimestreRepo.find({ order: { numero: 'ASC' } })
+    ).filter((t) => anioDeCadenaFecha(t.fechaIni) === gestion);
 
     const inscripciones = await listarInscripcionesParaleloGestion(
       this.inscripcionRepo,

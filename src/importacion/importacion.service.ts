@@ -15,11 +15,7 @@ export class ImportacionService {
 
   constructor(private readonly estudianteService: EstudianteService) {}
 
-  async procesar(
-    tipo: TipoImportacion,
-    contenido: string,
-    dryRun: boolean,
-  ) {
+  async procesar(tipo: TipoImportacion, contenido: string, dryRun: boolean) {
     const filas = this.parseCsv(contenido);
     const resultados: FilaResultado[] = [];
     for (let i = 0; i < filas.length; i += 1) {
@@ -29,7 +25,7 @@ export class ImportacionService {
     }
     const importacionId = randomUUID();
     this.lotes.set(importacionId, { tipo, filas });
-  if (dryRun) {
+    if (dryRun) {
       return {
         dryRun: true,
         importacionId,

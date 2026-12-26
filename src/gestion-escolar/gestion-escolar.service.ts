@@ -81,7 +81,10 @@ export class GestionEscolarService {
       );
       for (const ins of vigentes) {
         const ev = await this.evaluacionRepo.findOne({
-          where: { idActividad: act.idActividad, idInscripcion: ins.idInscripcion },
+          where: {
+            idActividad: act.idActividad,
+            idInscripcion: ins.idInscripcion,
+          },
         });
         if (!ev) {
           pendientes.push(
@@ -136,15 +139,13 @@ export class GestionEscolarService {
   }
 
   assertTrimestreAbiertoParaNotas(idTrimestre: number): Promise<void> {
-    return this.trimestreRepo
-      .findOne({ where: { idTrimestre } })
-      .then((t) => {
-        if (t && !t.estado) {
-          throw new BadRequestException(
-            'El trimestre está cerrado; no se pueden modificar notas',
-          );
-        }
-      });
+    return this.trimestreRepo.findOne({ where: { idTrimestre } }).then((t) => {
+      if (t && !t.estado) {
+        throw new BadRequestException(
+          'El trimestre está cerrado; no se pueden modificar notas',
+        );
+      }
+    });
   }
 
   private async resultadoPromocionAnual(
@@ -361,7 +362,10 @@ export class GestionEscolarService {
         const destino = await this.gradoDestinoPromocion(grado, nivel);
         if (destino === null) {
           resumen.egresados += 1;
-          detalle.push({ idInscripcion: ins.idInscripcion, resultado: 'egresado' });
+          detalle.push({
+            idInscripcion: ins.idInscripcion,
+            resultado: 'egresado',
+          });
           if (!dryRun) {
             ins.estado = EstadoInscripcion.EGRESADO;
             await runner.manager.save(ins);
@@ -376,7 +380,10 @@ export class GestionEscolarService {
         );
 
         resumen.promovidos += 1;
-        detalle.push({ idInscripcion: ins.idInscripcion, resultado: 'aprobado' });
+        detalle.push({
+          idInscripcion: ins.idInscripcion,
+          resultado: 'aprobado',
+        });
         if (!dryRun) {
           ins.estado = EstadoInscripcion.PROMOVIDO;
           await runner.manager.save(ins);

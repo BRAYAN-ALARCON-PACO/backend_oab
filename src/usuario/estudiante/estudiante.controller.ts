@@ -154,10 +154,7 @@ export class EstudianteController {
   @Roles(NombreRol.ESTUDIANTE)
   @Header('Cache-Control', 'no-store')
   misAlertas(@CurrentUser() usuario: UsuarioAutenticado) {
-    return this.alertaService.listarPorEstudiante(
-      usuario.idUsuario,
-      usuario,
-    );
+    return this.alertaService.listarPorEstudiante(usuario.idUsuario, usuario);
   }
 
   @Get('orientacion/catalogo')
@@ -197,7 +194,9 @@ export class EstudianteController {
   @Roles(NombreRol.ESTUDIANTE)
   @Header('Cache-Control', 'no-store')
   orientacionEstado(@CurrentUser() usuario: UsuarioAutenticado) {
-    return this.orientacionEstudianteService.estadoOrientacion(usuario.idUsuario);
+    return this.orientacionEstudianteService.estadoOrientacion(
+      usuario.idUsuario,
+    );
   }
 
   @Post('orientacion/finalizar')

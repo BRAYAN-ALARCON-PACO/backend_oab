@@ -5,4 +5,5 @@ export interface CrearNotificacionInterna {
   titulo: string;
   mensaje: string;
   idReferencia?: number | null;
+  dedupePorDia?: boolean;
 }

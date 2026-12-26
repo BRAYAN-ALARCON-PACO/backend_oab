@@ -49,6 +49,8 @@ export class AdminPanelFoundation1797100000000 implements MigrationInterface {
       USING "cargo"::text
     `);
     await queryRunner.query(`DROP TYPE "administrador_cargo_enum"`);
-    await queryRunner.query(`ALTER TABLE "usuario" DROP COLUMN IF EXISTS "activo"`);
+    await queryRunner.query(
+      `ALTER TABLE "usuario" DROP COLUMN IF EXISTS "activo"`,
+    );
   }
 }

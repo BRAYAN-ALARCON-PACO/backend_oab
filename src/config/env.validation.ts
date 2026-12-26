@@ -22,9 +22,9 @@ export const envValidationSchema = Joi.object({
   COOKIE_SECURE: Joi.string().optional(),
   COOKIE_DOMAIN: Joi.string().allow('').optional(),
   TRUST_PROXY: Joi.number().default(0),
-  ALERTA_UMBRAL_CRITICO: Joi.number().default(45),
-  ALERTA_MARGEN_PRECAUCION: Joi.number().default(5),
-  ALERTA_TOPE_PRECAUCION: Joi.number().default(51),
+  ALERTA_UMBRAL_CRITICO: Joi.number().default(40),
+  ALERTA_MARGEN_PRECAUCION: Joi.number().default(10),
+  ALERTA_TOPE_PRECAUCION: Joi.number().default(4),
   STORAGE_PUBLIC_URL: Joi.string().uri().allow('').optional(),
   SEED_ADMIN_USERNAME: Joi.string().default('admin'),
   SEED_ADMIN_PASSWORD: Joi.when('NODE_ENV', {

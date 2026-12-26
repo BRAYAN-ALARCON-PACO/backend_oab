@@ -5,17 +5,26 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { EntityManager, In, Repository, SelectQueryBuilder } from 'typeorm';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
+import {
+  anioActualEnZonaLaPaz,
+  fechaCadenaHoyEnZonaLaPaz,
+} from '../../common/utils/fecha-la-paz.util';
 import { Usuario } from '../../usuario/entities/usuario.entity';
-import { anioActualEnZonaLaPaz } from '../../common/utils/fecha-la-paz.util';
 import { CrearNotificacionInterna } from './dto/crear-notificacion-interna';
 import { Notificacion } from './entities/notificacion.entity';
 import { TipoNotificacion } from './enums/tipo-notificacion.enum';
 import { NotificacionEnriquecimientoService } from './notificacion-enriquecimiento.service';
 
 const LOTE_USUARIOS = 200;
+
+type FiltroMias = {
+  soloNoLeidas?: boolean;
+  tipo?: TipoNotificacion;
+  antesDeId?: number;
+};
 
 @Injectable()
 export class NotificacionService {
@@ -29,7 +38,6 @@ export class NotificacionService {
     private readonly enriquecimiento: NotificacionEnriquecimientoService,
   ) {}
 
-  /** API interna v2: no lanza al caller. */
   async notificar(
     idsUsuario: number[],
     datos: CrearNotificacionInterna,
@@ -58,29 +66,34 @@ export class NotificacionService {
     datos: CrearNotificacionInterna,
     manager?: EntityManager,
   ) {
-    const repo = manager
-      ? manager.getRepository(Notificacion)
-      : this.notificacionRepo;
-    const usuarioRepo = manager
-      ? manager.getRepository(Usuario)
-      : this.usuarioRepo;
-    const usuario = await usuarioRepo.findOne({
-      where: { idUsuario },
-      select: { idUsuario: true, activo: true },
-    });
-    if (!usuario || usuario.activo === false) {
-      return null;
-    }
-    return repo.save(
-      repo.create({
-        tipo: datos.tipo,
-        titulo: datos.titulo.slice(0, 150),
-        mensaje: datos.mensaje,
-        idReferencia: datos.idReferencia ?? null,
-        idUsuario,
-        esLeida: false,
-      }),
+    const guardadas = await this.crearParaVarios([idUsuario], datos, manager);
+    return guardadas[0] ?? null;
+  }
+
+  private aplicarFiltroMias(
+    qb: SelectQueryBuilder<Notificacion>,
+    idUsuario: number,
+    opts: FiltroMias,
+  ): void {
+    const gestion = anioActualEnZonaLaPaz();
+    qb.where('n.id_usuario = :idUsuario', { idUsuario }).andWhere(
+      `EXTRACT(YEAR FROM n.fecha) = :gestion`,
+      { gestion },
     );
+    if (opts.soloNoLeidas) {
+      qb.andWhere('n.es_leida = false');
+    }
+    if (opts.tipo) {
+      if (!Object.values(TipoNotificacion).includes(opts.tipo)) {
+        throw new BadRequestException('Tipo de notificación no válido');
+      }
+      qb.andWhere('n.tipo = :tipo', { tipo: opts.tipo });
+    }
+    if (opts.antesDeId != null) {
+      qb.andWhere('n.id_notificacion < :antesDeId', {
+        antesDeId: opts.antesDeId,
+      });
+    }
   }
 
   async crearParaVarios(
@@ -92,6 +105,7 @@ export class NotificacionService {
     if (unicos.length === 0) {
       return [];
     }
+    const fechaHoy = fechaCadenaHoyEnZonaLaPaz();
     const usuarioRepo = manager
       ? manager.getRepository(Usuario)
       : this.usuarioRepo;
@@ -108,14 +122,32 @@ export class NotificacionService {
       if (activos.length === 0) {
         continue;
       }
-      const filas = activos.map((u) =>
+      let destinos = activos.map((u) => u.idUsuario);
+      if (datos.dedupePorDia && datos.idReferencia != null) {
+        const existentes = await repo.find({
+          where: {
+            idUsuario: In(destinos),
+            tipo: datos.tipo,
+            idReferencia: datos.idReferencia,
+            fecha: fechaHoy,
+          },
+          select: ['idUsuario'],
+        });
+        const yaNotificados = new Set(existentes.map((n) => n.idUsuario));
+        destinos = destinos.filter((id) => !yaNotificados.has(id));
+      }
+      if (destinos.length === 0) {
+        continue;
+      }
+      const filas = destinos.map((idUsuario) =>
         repo.create({
           tipo: datos.tipo,
           titulo: datos.titulo.slice(0, 150),
           mensaje: datos.mensaje,
           idReferencia: datos.idReferencia ?? null,
-          idUsuario: u.idUsuario,
+          idUsuario,
           esLeida: false,
+          fecha: fechaHoy,
         }),
       );
       guardadas.push(...(await repo.save(filas)));
@@ -125,44 +157,35 @@ export class NotificacionService {
 
   async listarMias(
     usuario: UsuarioAutenticado,
-    opts: {
-      soloNoLeidas?: boolean;
-      tipo?: TipoNotificacion;
-      limit?: number;
-    },
+    opts: FiltroMias & { limit?: number },
   ) {
-    const gestion = anioActualEnZonaLaPaz();
     const limit = Math.min(100, Math.max(1, opts.limit ?? 50));
-    const qb = this.notificacionRepo
-      .createQueryBuilder('n')
-      .where('n.id_usuario = :idUsuario', { idUsuario: usuario.idUsuario })
-      .andWhere(`EXTRACT(YEAR FROM n.fecha) = :gestion`, { gestion })
-      .orderBy('n.id_notificacion', 'DESC');
-    if (opts.soloNoLeidas) {
-      qb.andWhere('n.es_leida = false');
-    }
-    if (opts.tipo) {
-      if (!Object.values(TipoNotificacion).includes(opts.tipo)) {
-        throw new BadRequestException('Tipo de notificación no válido');
-      }
-      qb.andWhere('n.tipo = :tipo', { tipo: opts.tipo });
-    }
-    const items = await qb.take(limit).getMany();
+    const qb = this.notificacionRepo.createQueryBuilder('n');
+    this.aplicarFiltroMias(qb, usuario.idUsuario, opts);
+    const items = await qb
+      .orderBy('n.id_notificacion', 'DESC')
+      .take(limit)
+      .getMany();
     return this.enriquecimiento.enriquecer(items);
   }
 
   async contadorNoLeidas(usuario: UsuarioAutenticado) {
-    const noLeidas = await this.notificacionRepo.count({
-      where: { idUsuario: usuario.idUsuario, esLeida: false },
-    });
+    const qb = this.notificacionRepo.createQueryBuilder('n');
+    this.aplicarFiltroMias(qb, usuario.idUsuario, { soloNoLeidas: true });
+    const noLeidas = await qb.getCount();
     return { noLeidas };
   }
 
   async leerTodas(usuario: UsuarioAutenticado) {
-    const result = await this.notificacionRepo.update(
-      { idUsuario: usuario.idUsuario, esLeida: false },
-      { esLeida: true },
-    );
+    const gestion = anioActualEnZonaLaPaz();
+    const result = await this.notificacionRepo
+      .createQueryBuilder()
+      .update(Notificacion)
+      .set({ esLeida: true })
+      .where('id_usuario = :idUsuario', { idUsuario: usuario.idUsuario })
+      .andWhere('es_leida = false')
+      .andWhere('EXTRACT(YEAR FROM fecha) = :gestion', { gestion })
+      .execute();
     return { actualizadas: result.affected ?? 0 };
   }
 

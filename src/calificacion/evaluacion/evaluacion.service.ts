@@ -141,7 +141,9 @@ export class EvaluacionService {
     idGrado: number,
     idParalelo: number,
     idTrimestre: number,
-  ): Promise<Pick<DetalleNotasTrimestre, 'promedioGeneral' | 'materiasEvaluadas'>> {
+  ): Promise<
+    Pick<DetalleNotasTrimestre, 'promedioGeneral' | 'materiasEvaluadas'>
+  > {
     const detalle = await this.calcularDetalleNotasTrimestre(
       idInscripcion,
       idGrado,

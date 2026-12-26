@@ -33,7 +33,6 @@ import {
 } from './auth-cookie';
 import { AuthService } from './auth.service';
 import { PermitirConCambioPassword } from '../common/decorators/permitir-con-cambio-password.decorator';
-import { LoginThrottlerGuard } from './guards/login-throttler.guard';
 import { CambiarPasswordDto, LoginDto } from './dto/auth.dto';
 
 @Controller('auth')
@@ -46,7 +45,7 @@ export class AuthController {
 
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
-  @UseGuards(LoginThrottlerGuard, AuthGuard('local'))
+  @UseGuards(AuthGuard('local'))
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async login(
@@ -109,13 +108,9 @@ export class AuthController {
   @PermitirConCambioPassword()
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  async logout(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = this.leerCookie(req, REFRESH_TOKEN_COOKIE);
-    const usuario =
-      await this.authService.usuarioOpcionalDesdeRequest(req);
+    const usuario = await this.authService.usuarioOpcionalDesdeRequest(req);
     res.clearCookie(
       ACCESS_TOKEN_COOKIE,
       opcionesLimpiarCookieAccess(this.config),
@@ -162,5 +157,4 @@ export class AuthController {
       dto.passwordNueva,
     );
   }
-
 }

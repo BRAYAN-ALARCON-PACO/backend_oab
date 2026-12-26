@@ -12,6 +12,7 @@ import {
   anioActualEnZonaLaPaz,
   anioDeCadenaFecha,
 } from '../../common/utils/fecha-la-paz.util';
+import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Usuario } from '../../usuario/entities/usuario.entity';
@@ -40,6 +41,8 @@ export class CitacionService {
     private readonly citacionRepo: Repository<Citacion>,
     @InjectRepository(Inscripcion)
     private readonly inscripcionRepo: Repository<Inscripcion>,
+    @InjectRepository(Dicta)
+    private readonly dictaRepo: Repository<Dicta>,
     @InjectRepository(Usuario)
     private readonly usuarioRepo: Repository<Usuario>,
     private readonly supervisaService: SupervisaService,
@@ -51,18 +54,29 @@ export class CitacionService {
     idInscripcion: number,
     objetivo: string,
     motivo: string,
+    idUsuarioEmisor: number,
+    reprogramada: boolean,
   ) {
     this.eventEmitter.emit(NOTIFICACION_EVENTOS.CITACION_PROGRAMADA, {
       idCitacion,
       idInscripcion,
       objetivo,
       motivo,
+      idUsuarioEmisor,
+      reprogramada,
     } satisfies CitacionProgramadaPayload);
   }
 
   async crear(dto: CrearCitacionDto, usuario: UsuarioAutenticado) {
     const idUsuarioEmisor = this.resolverIdEmisor(dto, usuario);
-    await this.assertInscripcionActiva(dto.idInscripcion);
+    const inscripcion = await this.assertInscripcionActiva(dto.idInscripcion);
+    if (usuario.rol === NombreRol.DOCENTE) {
+      await this.assertDocenteDictaEnParalelo(
+        usuario.idUsuario,
+        inscripcion.idGrado,
+        inscripcion.idParalelo,
+      );
+    }
     await this.assertEmisor(idUsuarioEmisor);
     this.assertRangoFechas(dto.fechaEmision, dto.fechaCita);
 
@@ -82,6 +96,8 @@ export class CitacionService {
       dto.idInscripcion,
       dto.objetivo,
       dto.motivo,
+      idUsuarioEmisor,
+      false,
     );
     return this.obtener(guardado.idCitacion, usuario);
   }
@@ -235,15 +251,14 @@ export class CitacionService {
     }
 
     await this.citacionRepo.save(citacion);
-    if (
-      dto.fechaCita !== undefined &&
-      dto.fechaCita !== fechaCitaAnterior
-    ) {
+    if (dto.fechaCita !== undefined && dto.fechaCita !== fechaCitaAnterior) {
       this.emitCitacionProgramada(
         citacion.idCitacion,
         citacion.idInscripcion,
         citacion.objetivo,
         citacion.motivo,
+        citacion.idUsuarioEmisor,
+        true,
       );
     }
     return this.obtener(idCitacion, usuario);
@@ -289,9 +304,7 @@ export class CitacionService {
     ) {
       return usuario.idUsuario;
     }
-    throw new ForbiddenException(
-      'No tiene permiso para registrar citaciones',
-    );
+    throw new ForbiddenException('No tiene permiso para registrar citaciones');
   }
 
   private async assertLecturaPorEstudiante(
@@ -347,11 +360,38 @@ export class CitacionService {
     return inscripcion;
   }
 
-  private async assertInscripcionActiva(idInscripcion: number): Promise<void> {
+  private async assertInscripcionActiva(
+    idInscripcion: number,
+  ): Promise<Inscripcion> {
     const inscripcion = await this.assertInscripcion(idInscripcion);
     if (!inscripcion.estado) {
       throw new BadRequestException(
         'La inscripción no está activa; no se puede registrar la citación',
+      );
+    }
+    return inscripcion;
+  }
+
+  private async assertDocenteDictaEnParalelo(
+    idUsuarioDocente: number,
+    idGrado: number,
+    idParalelo: number,
+  ): Promise<void> {
+    const gestion = anioActualEnZonaLaPaz();
+    const dictas = await this.dictaRepo.find({
+      where: {
+        idUsuarioDocente,
+        idGrado,
+        idParalelo,
+      },
+      select: ['fecha'],
+    });
+    const dictaEnGestion = dictas.some(
+      (d) => anioDeCadenaFecha(d.fecha) === gestion,
+    );
+    if (!dictaEnGestion) {
+      throw new ForbiddenException(
+        'No puede citar a estudiantes de un paralelo donde no dicta en la gestión vigente',
       );
     }
   }

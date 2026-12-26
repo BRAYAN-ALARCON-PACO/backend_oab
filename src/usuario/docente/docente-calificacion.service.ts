@@ -106,7 +106,10 @@ export class DocenteCalificacionService {
           ? { idMateria: item.materia.idMateria, nombre: item.materia.nombre }
           : null,
         categoria: item.categoria
-          ? { idCategoria: item.categoria.idCategoria, nombre: item.categoria.nombre }
+          ? {
+              idCategoria: item.categoria.idCategoria,
+              nombre: item.categoria.nombre,
+            }
           : null,
       }));
   }
@@ -124,7 +127,9 @@ export class DocenteCalificacionService {
       gestion,
     );
     if (anioDeCadenaFecha(dto.fecha) !== gestion) {
-      throw new ForbiddenException('La actividad debe pertenecer a la gestión consultada');
+      throw new ForbiddenException(
+        'La actividad debe pertenecer a la gestión consultada',
+      );
     }
     return this.actividadService.crear({
       ...dto,
@@ -143,7 +148,11 @@ export class DocenteCalificacionService {
       idActividad,
       gestion,
     );
-    if (dto.idMateria != null || dto.idGrado != null || dto.idParalelo != null) {
+    if (
+      dto.idMateria != null ||
+      dto.idGrado != null ||
+      dto.idParalelo != null
+    ) {
       await this.contexto.assertDictaMateriaCurso(
         idUsuarioDocente,
         dto.idGrado ?? actividad.idGrado,
@@ -153,9 +162,11 @@ export class DocenteCalificacionService {
       );
     }
     if (dto.fecha != null && anioDeCadenaFecha(dto.fecha) !== gestion) {
-      throw new ForbiddenException('La actividad debe pertenecer a la gestión consultada');
+      throw new ForbiddenException(
+        'La actividad debe pertenecer a la gestión consultada',
+      );
     }
-  return this.actividadService.actualizar(idActividad, {
+    return this.actividadService.actualizar(idActividad, {
       ...dto,
       idUsuarioDocente,
     });
@@ -222,7 +233,11 @@ export class DocenteCalificacionService {
     gestion: number,
     dto: CrearEvaluacionDto,
   ) {
-    await this.assertActividadPropia(idUsuarioDocente, dto.idActividad, gestion);
+    await this.assertActividadPropia(
+      idUsuarioDocente,
+      dto.idActividad,
+      gestion,
+    );
     await this.contexto.assertInscripcionAccesible(
       idUsuarioDocente,
       dto.idInscripcion,
@@ -256,7 +271,11 @@ export class DocenteCalificacionService {
     gestion: number,
     dto: CrearEvaluacionLoteDto,
   ) {
-    await this.assertActividadPropia(idUsuarioDocente, dto.idActividad, gestion);
+    await this.assertActividadPropia(
+      idUsuarioDocente,
+      dto.idActividad,
+      gestion,
+    );
     const resultados: Awaited<ReturnType<EvaluacionService['obtener']>>[] = [];
     for (const item of dto.items) {
       await this.contexto.assertInscripcionAccesible(
@@ -342,11 +361,12 @@ export class DocenteCalificacionService {
     if (tri) {
       const primerIns = inscripciones[0];
       if (primerIns) {
-        tendencia = await this.evaluacionService.promediosMensualesInscripcionEnRango(
-          primerIns.idInscripcion,
-          tri.fechaIni,
-          tri.fechaFin,
-        );
+        tendencia =
+          await this.evaluacionService.promediosMensualesInscripcionEnRango(
+            primerIns.idInscripcion,
+            tri.fechaIni,
+            tri.fechaFin,
+          );
       }
     }
     return {
@@ -554,7 +574,7 @@ export class DocenteCalificacionService {
         }
         notasTrimestre.push(materia?.notaTrimestre ?? null);
       }
-      const conNota = notasTrimestre.filter((n) => n != null) as number[];
+      const conNota = notasTrimestre.filter((n): n is number => n != null);
       const notaAnual =
         conNota.length > 0
           ? redondearDosDecimales(

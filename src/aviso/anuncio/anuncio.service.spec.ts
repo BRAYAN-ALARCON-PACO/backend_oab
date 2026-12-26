@@ -28,7 +28,9 @@ describe('AnuncioService', () => {
           provide: DataSource,
           useValue: {
             transaction: jest.fn((fn: (m: unknown) => unknown) =>
-              fn({ getRepository: () => ({ create: jest.fn(), save: jest.fn() }) }),
+              fn({
+                getRepository: () => ({ create: jest.fn(), save: jest.fn() }),
+              }),
             ),
           },
         },

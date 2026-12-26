@@ -5,7 +5,7 @@ import { Asistencia } from '../../comunicacion/asistencia/entities/asistencia.en
 import { Citacion } from '../../comunicacion/citacion/entities/citacion.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { InformeVocacional } from '../../orientacion/informe_vocacional/entities/informe_vocacional.entity';
-import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
+import { Asesora } from '../../asignacion/asesora/entities/asesora.entity';
 import { SupervisaModule } from '../../usuario/supervisa/supervisa.module';
 import { Usuario } from '../../usuario/entities/usuario.entity';
 import { DestinatariosService } from './destinatarios.service';
@@ -26,7 +26,7 @@ import { NotificacionService } from './notificacion.service';
       Inscripcion,
       Asistencia,
       InformeVocacional,
-      Dicta,
+      Asesora,
     ]),
   ],
   controllers: [NotificacionController],

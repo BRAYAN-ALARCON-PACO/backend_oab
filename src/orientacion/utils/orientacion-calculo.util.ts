@@ -76,11 +76,10 @@ export function puntajesPorDimension(
       const valor = respuestaPorPregunta.get(pregunta.idPregunta);
       if (valor === undefined) continue;
       preguntasRespondidas += 1;
-      valoresAjustados.push(
-        valorAjustadoLikert(valor, pregunta.esInvertida),
-      );
+      valoresAjustados.push(valorAjustadoLikert(valor, pregunta.esInvertida));
     }
-    const completa = preguntasRespondidas === preguntasActivas && preguntasActivas > 0;
+    const completa =
+      preguntasRespondidas === preguntasActivas && preguntasActivas > 0;
     const puntaje =
       completa && valoresAjustados.length
         ? valoresAjustados.reduce((a, b) => a + b, 0) / valoresAjustados.length
@@ -148,7 +147,12 @@ export function progresoPorTest(
   preguntas: PreguntaCalculo[],
   respuestas: RespuestaCalculo[],
   idTestPorDimension: Map<number, number>,
-): Array<{ idTest: number; total: number; respondidas: number; porcentaje: number }> {
+): Array<{
+  idTest: number;
+  total: number;
+  respondidas: number;
+  porcentaje: number;
+}> {
   const respuestaPorPregunta = new Set(respuestas.map((r) => r.idPregunta));
   const porTest = new Map<number, { total: number; respondidas: number }>();
 

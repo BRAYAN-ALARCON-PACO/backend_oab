@@ -48,7 +48,8 @@ export class AdminOrientacionService {
 
   async panelSextoSecundaria(gestionParam?: number) {
     const gestion = resolverGestionConsultada(gestionParam);
-    const { idGrado, etiquetaGrado } = await this.resolverGradoSextoSecundaria();
+    const { idGrado, etiquetaGrado } =
+      await this.resolverGradoSextoSecundaria();
     const paralelos = await this.paraleloRepo.find({
       where: { idGrado, activo: true },
       order: { idParalelo: 'ASC' },
@@ -93,7 +94,11 @@ export class AdminOrientacionService {
         const progreso = resultados?.progreso ?? [];
         const totalItems = progreso.reduce((a, p) => a + p.total, 0);
         const respondidas = progreso.reduce((a, p) => a + p.respondidas, 0);
-        const estadoTest = this.estadoDesdeProgreso(progreso, totalItems, respondidas);
+        const estadoTest = this.estadoDesdeProgreso(
+          progreso,
+          totalItems,
+          respondidas,
+        );
         const informe = informePorEstudiante.get(ins.idUsuarioEstudiante);
 
         return {
@@ -115,7 +120,7 @@ export class AdminOrientacionService {
           informe: informe
             ? {
                 idInforme: informe.idInforme,
-                estado: informe.estado as EstadoInformeVocacional,
+                estado: informe.estado,
                 fecha: informe.fecha,
               }
             : null,
@@ -129,7 +134,9 @@ export class AdminOrientacionService {
       return a.nombre.localeCompare(b.nombre, 'es');
     });
 
-    const completaron = estudiantes.filter((e) => e.estadoTest === 'COMPLETO').length;
+    const completaron = estudiantes.filter(
+      (e) => e.estadoTest === 'COMPLETO',
+    ).length;
     const pendientes = estudiantes.length - completaron;
 
     return {
@@ -215,10 +222,7 @@ export class AdminOrientacionService {
         inscripcion.idParalelo,
         anioDeCadenaFecha(inscripcion.fecha),
       ));
-    return this.citacionService.crear(
-      { ...dto, idUsuarioDocente },
-      usuario,
-    );
+    return this.citacionService.crear({ ...dto, idUsuarioDocente }, usuario);
   }
 
   private estadoDesdeProgreso(
@@ -282,9 +286,7 @@ export class AdminOrientacionService {
       where: { idGrado, idParalelo },
       order: { idUsuarioDocente: 'ASC' },
     });
-    const dicta = dictas.find(
-      (d) => anioDeCadenaFecha(d.fecha) === gestion,
-    );
+    const dicta = dictas.find((d) => anioDeCadenaFecha(d.fecha) === gestion);
     if (dicta) {
       return dicta.idUsuarioDocente;
     }

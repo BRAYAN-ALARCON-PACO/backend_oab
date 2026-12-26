@@ -62,7 +62,8 @@ export class DocenteContextService {
       idUsuarioDocente,
       gestionConsultada,
     );
-    const trimestresGestion = await this.listarTrimestresGestion(gestionConsultada);
+    const trimestresGestion =
+      await this.listarTrimestresGestion(gestionConsultada);
 
     return {
       gestionConsultada,
@@ -248,7 +249,9 @@ export class DocenteContextService {
       (c) => c.idGrado === idGrado && c.idParalelo === idParalelo,
     );
     if (!tiene) {
-      throw new ForbiddenException('No tiene acceso a ese curso en esta gestión');
+      throw new ForbiddenException(
+        'No tiene acceso a ese curso en esta gestión',
+      );
     }
   }
 

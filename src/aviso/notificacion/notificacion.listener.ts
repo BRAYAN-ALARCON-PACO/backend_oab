@@ -31,11 +31,16 @@ export class NotificacionListener {
       const ids = await this.destinatarios.destinatariosAlerta(
         payload.idInscripcion,
       );
+      const nombre =
+        (await this.destinatarios.nombreEstudiantePorInscripcion(
+          payload.idInscripcion,
+        )) ?? 'estudiante';
       await this.notificacionService.notificar(ids, {
         tipo: TipoNotificacion.ALERTA,
-        titulo: 'Nueva alerta',
+        titulo: `Alerta de seguimiento: ${nombre}`,
         mensaje: payload.motivo.slice(0, 2000),
         idReferencia: payload.idAlerta,
+        dedupePorDia: true,
       });
     } catch (err) {
       this.logger.warn(`onAlertaGenerada: ${err}`);
@@ -45,12 +50,20 @@ export class NotificacionListener {
   @OnEvent(NOTIFICACION_EVENTOS.CITACION_PROGRAMADA)
   async onCitacionProgramada(payload: CitacionProgramadaPayload) {
     try {
-      const ids = await this.destinatarios.tutoresDeInscripcion(
+      const ids = await this.destinatarios.destinatariosCitacion(
         payload.idInscripcion,
+        payload.idUsuarioEmisor,
       );
+      const nombre =
+        (await this.destinatarios.nombreEstudiantePorInscripcion(
+          payload.idInscripcion,
+        )) ?? 'estudiante';
+      const titulo = payload.reprogramada
+        ? `Citación reprogramada: ${nombre}`
+        : `Nueva citación: ${nombre}`;
       await this.notificacionService.notificar(ids, {
         tipo: TipoNotificacion.CITACION,
-        titulo: 'Nueva citación',
+        titulo,
         mensaje: `${payload.objetivo}: ${payload.motivo}`.slice(0, 2000),
         idReferencia: payload.idCitacion,
       });
@@ -98,11 +111,21 @@ export class NotificacionListener {
   async onPermisoResuelto(payload: PermisoResueltoPayload) {
     try {
       const etiqueta = payload.aprobado ? 'aprobado' : 'rechazado';
-      const destinos =
-        payload.idsUsuario?.length ? payload.idsUsuario : [payload.idUsuarioTutor];
+      const destinos = payload.idsUsuario?.length
+        ? payload.idsUsuario
+        : [payload.idUsuarioTutor];
+      const nombreEst =
+        payload.idUsuarioEstudiante != null
+          ? await this.destinatarios.nombreEstudiantePorIdUsuario(
+              payload.idUsuarioEstudiante,
+            )
+          : null;
+      const titulo = nombreEst
+        ? `Permiso ${etiqueta}: ${nombreEst}`
+        : `Permiso ${etiqueta}`;
       await this.notificacionService.notificar(destinos, {
         tipo: TipoNotificacion.PERMISO,
-        titulo: `Permiso ${etiqueta}`,
+        titulo,
         mensaje: payload.motivo.slice(0, 2000),
         idReferencia: payload.idPermiso,
       });
@@ -131,15 +154,16 @@ export class NotificacionListener {
   @OnEvent(NOTIFICACION_EVENTOS.INFORME_APROBADO)
   async onInformeAprobado(payload: InformeAprobadoPayload) {
     try {
-      await this.notificacionService.notificar(
-        [payload.idUsuarioEstudiante],
-        {
-          tipo: TipoNotificacion.INFORME,
-          titulo: 'Informe vocacional aprobado',
-          mensaje: 'Su informe vocacional fue aprobado y ya está disponible',
-          idReferencia: payload.idInforme,
-        },
-      );
+      const nombre =
+        (await this.destinatarios.nombreEstudiantePorIdUsuario(
+          payload.idUsuarioEstudiante,
+        )) ?? 'estudiante';
+      await this.notificacionService.notificar([payload.idUsuarioEstudiante], {
+        tipo: TipoNotificacion.INFORME,
+        titulo: `Informe vocacional aprobado: ${nombre}`,
+        mensaje: 'Su informe vocacional fue aprobado y ya está disponible',
+        idReferencia: payload.idInforme,
+      });
     } catch (err) {
       this.logger.warn(`onInformeAprobado: ${err}`);
     }
@@ -151,9 +175,13 @@ export class NotificacionListener {
       const ids = await this.destinatarios.tutoresDeEstudiante(
         payload.idUsuarioEstudiante,
       );
+      const nombre =
+        (await this.destinatarios.nombreEstudiantePorIdUsuario(
+          payload.idUsuarioEstudiante,
+        )) ?? 'estudiante';
       await this.notificacionService.notificar(ids, {
         tipo: TipoNotificacion.ASISTENCIA,
-        titulo: 'Falta registrada',
+        titulo: `Falta registrada: ${nombre}`,
         mensaje: `Se registró una falta el ${payload.fecha}`,
         idReferencia: payload.idAsistencia,
       });

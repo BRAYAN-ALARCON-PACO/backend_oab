@@ -1,8 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class NotificacionContratoCampanita1797410000000
-  implements MigrationInterface
-{
+export class NotificacionContratoCampanita1797410000000 implements MigrationInterface {
   name = 'NotificacionContratoCampanita1797410000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

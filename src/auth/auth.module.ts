@@ -11,7 +11,6 @@ import { AuthService } from './auth.service';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
-import { LoginThrottlerGuard } from './guards/login-throttler.guard';
 
 @Module({
   imports: [
@@ -32,7 +31,7 @@ import { LoginThrottlerGuard } from './guards/login-throttler.guard';
     TypeOrmModule.forFeature([RefreshToken]),
   ],
   controllers: [AuthController],
-  providers: [AuthService, LocalStrategy, JwtStrategy, LoginThrottlerGuard],
+  providers: [AuthService, LocalStrategy, JwtStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}

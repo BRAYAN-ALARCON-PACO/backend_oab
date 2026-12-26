@@ -115,8 +115,9 @@ export class DocenteAsesoriaService {
           ? [usuario.nombre, usuario.paterno].filter(Boolean).join(' ')
           : '',
         faltasGestion: faltas,
-        alertasActivas: alertas.filter((a) => a.idInscripcion === ins.idInscripcion)
-          .length,
+        alertasActivas: alertas.filter(
+          (a) => a.idInscripcion === ins.idInscripcion,
+        ).length,
         tutores: tutores.map((t) => ({
           nombre: t.tutor?.usuario
             ? [t.tutor.usuario.nombre, t.tutor.usuario.paterno]
@@ -190,10 +191,7 @@ export class DocenteAsesoriaService {
             idParalelo,
             trimestreActivo.idTrimestre,
           );
-        if (
-          resumen.promedioGeneral != null &&
-          resumen.promedioGeneral < 51
-        ) {
+        if (resumen.promedioGeneral != null && resumen.promedioGeneral < 51) {
           score += 25;
           motivos.push(`Promedio trimestre ${resumen.promedioGeneral}`);
         }
@@ -262,10 +260,7 @@ export class DocenteAsesoriaService {
     return this.armarConsejoEnriquecido(raw);
   }
 
-  async consejoMaterias(
-    idUsuarioDocente: number,
-    gestionParam?: number,
-  ) {
+  async consejoMaterias(idUsuarioDocente: number, gestionParam?: number) {
     const gestion = this.contexto.resolveGestion(gestionParam);
     const raw = await this.consejoService.consejoVisibleDocente(
       idUsuarioDocente,
@@ -300,7 +295,10 @@ export class DocenteAsesoriaService {
       };
     }>;
   }) {
-    const tutoresCache = new Map<number, Awaited<ReturnType<typeof this.tutorPrincipalDeInscripcion>>>();
+    const tutoresCache = new Map<
+      number,
+      Awaited<ReturnType<typeof this.tutorPrincipalDeInscripcion>>
+    >();
     const casosMap = new Map<
       string,
       {
@@ -308,7 +306,9 @@ export class DocenteAsesoriaService {
         idInscripcion: number;
         estudiante: string;
         curso: (typeof raw.detalles)[0]['curso'];
-        tutorPrincipal: Awaited<ReturnType<typeof this.tutorPrincipalDeInscripcion>>;
+        tutorPrincipal: Awaited<
+          ReturnType<typeof this.tutorPrincipalDeInscripcion>
+        >;
         materiasBajas: {
           materia: string;
           promedio: number;

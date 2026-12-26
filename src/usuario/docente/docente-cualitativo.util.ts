@@ -9,7 +9,9 @@ export function cualitativoDesdeNota(nota: number | null): string | null {
   return 'DP';
 }
 
-export function estadoAnualDesdeNota(nota: number | null): 'PROMOVIDO' | 'REPROBADO' | null {
+export function estadoAnualDesdeNota(
+  nota: number | null,
+): 'PROMOVIDO' | 'REPROBADO' | null {
   if (nota == null) return null;
   return nota >= 51 ? 'PROMOVIDO' : 'REPROBADO';
 }

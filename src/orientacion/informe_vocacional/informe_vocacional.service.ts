@@ -145,6 +145,8 @@ export class InformeVocacionalService {
       throw new NotFoundException('Informe vocacional no encontrado');
     }
 
+    const estadoAnterior = informe.estado;
+
     if (dto.fecha !== undefined) {
       informe.fecha = dto.fecha;
     }
@@ -162,7 +164,10 @@ export class InformeVocacionalService {
     }
 
     await this.informeRepo.save(informe);
-    if (dto.estado === EstadoInformeVocacional.APROBADO) {
+    if (
+      dto.estado === EstadoInformeVocacional.APROBADO &&
+      estadoAnterior !== EstadoInformeVocacional.APROBADO
+    ) {
       this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_APROBADO, {
         idInforme: informe.idInforme,
         idUsuarioEstudiante: informe.idUsuarioEstudiante,

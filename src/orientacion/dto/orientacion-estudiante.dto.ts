@@ -9,7 +9,10 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { ESCALA_LIKERT_MAX, ESCALA_LIKERT_MIN } from '../utils/orientacion-calculo.util';
+import {
+  ESCALA_LIKERT_MAX,
+  ESCALA_LIKERT_MIN,
+} from '../utils/orientacion-calculo.util';
 
 export class ItemRespuestaOrientacionDto {
   @Type(() => Number)

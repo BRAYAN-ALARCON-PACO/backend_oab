@@ -80,14 +80,12 @@ export class SupervisaTutorDashboardService {
 
   async panelInicioTutor(idTutor: number): Promise<PanelInicioTutorPublico> {
     const anioVigente = anioActualEnZonaLaPaz();
-    const trimestresGestion =
-      await this.listarTrimestresGestion(anioVigente);
+    const trimestresGestion = await this.listarTrimestresGestion(anioVigente);
     const trimestreVigente = await this.resolverTrimestreVigente(
       anioVigente,
       trimestresGestion,
     );
-    const estudiantes =
-      await this.supervisaService.estudiantesDeTutor(idTutor);
+    const estudiantes = await this.supervisaService.estudiantesDeTutor(idTutor);
     const hijos = await Promise.all(
       estudiantes.map((est) =>
         this.estadisticasHijoPanelInicio(
@@ -143,8 +141,7 @@ export class SupervisaTutorDashboardService {
       };
     }
 
-    const trimestresGestion =
-      await this.listarTrimestresGestion(anioVigente);
+    const trimestresGestion = await this.listarTrimestresGestion(anioVigente);
     const trimestreVigente = await this.resolverTrimestreVigente(
       anioVigente,
       trimestresGestion,
@@ -251,8 +248,9 @@ export class SupervisaTutorDashboardService {
             fechaFin,
           );
       }
-      promedioGestionAcumulado =
-        this.promedioGestionDesdeTrimestres(rendimientoPorTrimestre);
+      promedioGestionAcumulado = this.promedioGestionDesdeTrimestres(
+        rendimientoPorTrimestre,
+      );
       if (trimestreVigente != null) {
         const vigente = rendimientoPorTrimestre.find(
           (item) => item.idTrimestre === trimestreVigente.idTrimestre,
@@ -387,7 +385,9 @@ export class SupervisaTutorDashboardService {
     ).length;
   }
 
-  private async contarCitacionesPendientes(idInscripcion: number): Promise<number> {
+  private async contarCitacionesPendientes(
+    idInscripcion: number,
+  ): Promise<number> {
     const hoy = fechaCadenaHoyEnZonaLaPaz();
     const citaciones = await this.citacionRepo.find({
       where: {

@@ -11,7 +11,10 @@ describe('UsuarioController', () => {
       controllers: [UsuarioController],
       providers: [
         { provide: UsuarioService, useValue: {} },
-        { provide: AuthService, useValue: { revocarSesionesDelUsuario: jest.fn() } },
+        {
+          provide: AuthService,
+          useValue: { revocarSesionesDelUsuario: jest.fn() },
+        },
       ],
     }).compile();
 

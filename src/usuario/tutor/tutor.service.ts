@@ -29,8 +29,8 @@ export class TutorService {
 
   async crear(dto: CrearTutorDto) {
     try {
-      const { idUsuario, passwordTemporal } =
-        await this.dataSource.transaction(async (manager) => {
+      const { idUsuario, passwordTemporal } = await this.dataSource.transaction(
+        async (manager) => {
           const { usuario, passwordTemporal: temporal } =
             await this.usuarioService.crearUsuario(
               manager,
@@ -50,7 +50,8 @@ export class TutorService {
             idUsuario: usuario.idUsuario,
             passwordTemporal: temporal,
           };
-        });
+        },
+      );
       this.logActividad.registrar({
         idUsuario,
         accion: AccionLog.REGISTRO,
@@ -83,11 +84,11 @@ export class TutorService {
     dto: ActualizarContactoTutorDto,
   ) {
     const campos = ['telefono', 'direccion', 'contactoAdicional'] as const;
-    const cambiados = campos.filter(
-      (c) => dto[c] !== undefined,
-    );
+    const cambiados = campos.filter((c) => dto[c] !== undefined);
     if (cambiados.length === 0) {
-      throw new BadRequestException('Debe enviar al menos un campo de contacto');
+      throw new BadRequestException(
+        'Debe enviar al menos un campo de contacto',
+      );
     }
     await this.actualizar(usuario.idUsuario, {
       telefono: dto.telefono,

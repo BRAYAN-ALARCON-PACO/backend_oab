@@ -179,8 +179,7 @@ export class DocentePanelService {
         where: {
           fecha,
           idUsuarioEstudiante: In(idsEst),
-          idMateria:
-            idMateria != null && idMateria > 0 ? idMateria : IsNull(),
+          idMateria: idMateria != null && idMateria > 0 ? idMateria : IsNull(),
         },
       });
     }
@@ -394,9 +393,11 @@ export class DocentePanelService {
       gestion,
     );
     const registros = await this.supervisaRepo.find({
-      where: { idUsuarioEstudiante: (await this.inscripcionRepo.findOne({
-        where: { idInscripcion },
-      }))!.idUsuarioEstudiante },
+      where: {
+        idUsuarioEstudiante: (await this.inscripcionRepo.findOne({
+          where: { idInscripcion },
+        }))!.idUsuarioEstudiante,
+      },
       relations: { tutor: { usuario: true } },
     });
     return {

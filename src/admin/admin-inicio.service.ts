@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CargoAdministrador } from '../common/enums/cargo-administrador.enum';
-import { anioActualEnZonaLaPaz, anioDeCadenaFecha } from '../common/utils/fecha-la-paz.util';
+import {
+  anioActualEnZonaLaPaz,
+  anioDeCadenaFecha,
+} from '../common/utils/fecha-la-paz.util';
 import { Alerta } from '../comunicacion/alerta/entities/alerta.entity';
 import { Permiso } from '../comunicacion/permiso/entities/permiso.entity';
 import { EstadoPermiso } from '../comunicacion/permiso/enums/estado-permiso.enum';
 import { Trimestre } from '../estructura/trimestre/entities/trimestre.entity';
-import { EstadoInformeVocacional } from '../orientacion/informe_vocacional/enums/estado-informe-vocacional.enum';
 import { InformeVocacional } from '../orientacion/informe_vocacional/entities/informe_vocacional.entity';
 import type { UsuarioAutenticado } from '../common/interfaces/usuario-autenticado.interface';
 
@@ -28,7 +29,9 @@ export class AdminInicioService {
     const gestion = anioActualEnZonaLaPaz();
     const cargo = usuario.cargoAdministrador;
 
-    const trimestres = await this.trimestreRepo.find({ order: { numero: 'ASC' } });
+    const trimestres = await this.trimestreRepo.find({
+      order: { numero: 'ASC' },
+    });
     const deGestion = trimestres.filter(
       (t) => anioDeCadenaFecha(t.fechaIni) === gestion,
     );

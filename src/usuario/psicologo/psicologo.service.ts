@@ -26,8 +26,8 @@ export class PsicologoService {
 
   async crear(dto: CrearPsicologoDto) {
     try {
-      const { idUsuario, passwordTemporal } =
-        await this.dataSource.transaction(async (manager) => {
+      const { idUsuario, passwordTemporal } = await this.dataSource.transaction(
+        async (manager) => {
           const { usuario, passwordTemporal: temporal } =
             await this.usuarioService.crearUsuario(
               manager,
@@ -42,7 +42,8 @@ export class PsicologoService {
             }),
           );
           return { idUsuario: usuario.idUsuario, passwordTemporal: temporal };
-        });
+        },
+      );
       this.logActividad.registrar({
         idUsuario,
         accion: AccionLog.REGISTRO,

@@ -8,7 +8,6 @@ import { randomUUID } from 'crypto';
 import { IsNull, Repository } from 'typeorm';
 import { AccionLog } from '../common/enums/accion-log.enum';
 import { NombreRol } from '../common/enums/nombre-rol.enum';
-import { CargoAdministrador } from '../common/enums/cargo-administrador.enum';
 import { LogActividadService } from '../log-actividad/log-actividad.service';
 import {
   AccessPayload,
@@ -134,10 +133,7 @@ export class AuthService {
     };
   }
 
-  async logout(
-    usuario: UsuarioAutenticado | null,
-    refreshToken?: string,
-  ) {
+  async logout(usuario: UsuarioAutenticado | null, refreshToken?: string) {
     const idUsuario = usuario?.idUsuario;
     if (refreshToken && idUsuario != null) {
       await this.revocarRefreshSiValido(refreshToken, idUsuario);
@@ -207,9 +203,9 @@ export class AuthService {
         cambioPswd: usuario.cambioPswd,
         rol: usuario.rol.nombre as NombreRol,
         cargoAdministrador:
-          usuario.rol.nombre === NombreRol.ADMINISTRADOR &&
+          (usuario.rol.nombre as NombreRol) === NombreRol.ADMINISTRADOR &&
           usuario.administrador
-            ? (usuario.administrador.cargo as CargoAdministrador)
+            ? usuario.administrador.cargo
             : undefined,
       };
     } catch {
@@ -325,5 +321,4 @@ export class AuthService {
       expiresIn,
     };
   }
-
 }

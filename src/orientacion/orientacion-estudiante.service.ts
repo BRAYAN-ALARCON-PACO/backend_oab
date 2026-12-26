@@ -88,46 +88,50 @@ export class OrientacionEstudianteService {
   }
 
   async finalizarTest(idUsuario: number) {
-    const gestion = anioActualEnZonaLaPaz();
-    const estado = await this.estadoOrientacion(idUsuario);
-    if (estado.finalizado) {
-      throw new ConflictException(
-        'El test de orientación ya fue finalizado en la gestión vigente',
+    return this.dataSource.transaction(async (manager) => {
+      await manager.query('SELECT pg_advisory_xact_lock($1)', [idUsuario]);
+
+      const estado = await this.estadoOrientacion(idUsuario);
+      if (estado.finalizado) {
+        throw new ConflictException(
+          'El test de orientación ya fue finalizado en la gestión vigente',
+        );
+      }
+      const preguntasActivas = await manager.getRepository(Pregunta).find({
+        where: { activa: true },
+        select: ['idPregunta'],
+      });
+      const respuestas = await manager.getRepository(Respuesta).find({
+        where: { idUsuarioEstudiante: idUsuario },
+        select: ['idPregunta'],
+      });
+      const respondidas = new Set(respuestas.map((r) => r.idPregunta));
+      const faltantes = preguntasActivas.filter(
+        (p) => !respondidas.has(p.idPregunta),
       );
-    }
-    const preguntasActivas = await this.preguntaRepo.find({
-      where: { activa: true },
-      select: ['idPregunta'],
-    });
-    const respuestas = await this.respuestaRepo.find({
-      where: { idUsuarioEstudiante: idUsuario },
-      select: ['idPregunta'],
-    });
-    const respondidas = new Set(respuestas.map((r) => r.idPregunta));
-    const faltantes = preguntasActivas.filter(
-      (p) => !respondidas.has(p.idPregunta),
-    );
-    if (faltantes.length > 0) {
-      throw new ConflictException(
-        'Debe responder todas las preguntas activas antes de finalizar',
+      if (faltantes.length > 0) {
+        throw new ConflictException(
+          'Debe responder todas las preguntas activas antes de finalizar',
+        );
+      }
+      const resultados = await this.resultados(idUsuario);
+      const informeRepo = manager.getRepository(InformeVocacional);
+      const informe = await informeRepo.save(
+        informeRepo.create({
+          fecha: fechaCadenaHoyEnZonaLaPaz(),
+          estado: EstadoInformeVocacional.EN_REVISION,
+          resultados: JSON.stringify(resultados),
+          contenido: 'Informe vocacional en elaboración',
+          urlPdf: null,
+          idUsuarioEstudiante: idUsuario,
+          idUsuarioAdministrador: null,
+        }),
       );
-    }
-    const resultados = await this.resultados(idUsuario);
-    const informe = await this.informeRepo.save(
-      this.informeRepo.create({
-        fecha: fechaCadenaHoyEnZonaLaPaz(),
-        estado: EstadoInformeVocacional.EN_REVISION,
-        resultados: JSON.stringify(resultados),
-        contenido: 'Informe vocacional en elaboración',
-        urlPdf: null,
-        idUsuarioEstudiante: idUsuario,
-        idUsuarioAdministrador: null,
-      }),
-    );
-    this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_PENDIENTE, {
-      idInforme: informe.idInforme,
-    } satisfies InformePendientePayload);
-    return this.estadoOrientacion(idUsuario);
+      this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_PENDIENTE, {
+        idInforme: informe.idInforme,
+      } satisfies InformePendientePayload);
+      return this.estadoOrientacion(idUsuario);
+    });
   }
 
   async catalogo() {
@@ -240,16 +244,12 @@ export class OrientacionEstudianteService {
         this.asociaRepo.find(),
       ]);
 
-    const dimensionPorId = new Map(
-      dimensiones.map((d) => [d.idDimension, d]),
-    );
+    const dimensionPorId = new Map(dimensiones.map((d) => [d.idDimension, d]));
     const idTestPorDimension = new Map(
       dimensiones.map((d) => [d.idDimension, d.idTest]),
     );
     const nombreTestPorId = new Map(
-      dimensiones
-        .filter((d) => d.test)
-        .map((d) => [d.idTest, d.test!.nombre]),
+      dimensiones.filter((d) => d.test).map((d) => [d.idTest, d.test.nombre]),
     );
 
     const preguntasCalculo = preguntasActivas.map((p) => ({

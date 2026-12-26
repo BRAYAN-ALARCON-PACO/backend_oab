@@ -35,7 +35,9 @@ export class AdminContextService {
       where: { activo: true },
       order: { idGrado: 'ASC', idParalelo: 'ASC' },
     });
-    const trimestres = await this.trimestreRepo.find({ order: { numero: 'ASC' } });
+    const trimestres = await this.trimestreRepo.find({
+      order: { numero: 'ASC' },
+    });
     const trimestresGestion = trimestres.filter(
       (t) => anioDeCadenaFecha(t.fechaIni) === gestionConsultada,
     );

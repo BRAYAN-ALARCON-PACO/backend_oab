@@ -4,9 +4,7 @@ import { DataSource, In, Repository } from 'typeorm';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
 import { NombreRol } from '../../common/enums/nombre-rol.enum';
 import { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
-import {
-  fechaCadenaHoyEnZonaLaPaz,
-} from '../../common/utils/fecha-la-paz.util';
+import { fechaCadenaHoyEnZonaLaPaz } from '../../common/utils/fecha-la-paz.util';
 import { buscarInscripcionVigente } from '../../common/utils/inscripcion-vigente.util';
 import { Grado } from '../../estructura/grado/entities/grado.entity';
 import { Nivel } from '../../estructura/nivel/entities/nivel.entity';
@@ -92,7 +90,9 @@ export class AnuncioService {
       .leftJoinAndSelect('administrador.usuario', 'adminUsuario')
       .where('a.id_nivel IN (:...niveles)', { niveles });
     if (periodo === 'proximos') {
-      qb.andWhere('a.fecha >= :hoy', { hoy }).orderBy('a.fecha', 'ASC').addOrderBy('a.hora', 'ASC');
+      qb.andWhere('a.fecha >= :hoy', { hoy })
+        .orderBy('a.fecha', 'ASC')
+        .addOrderBy('a.hora', 'ASC');
     } else {
       qb.andWhere('a.fecha < :hoy', { hoy })
         .orderBy('a.fecha', 'DESC')

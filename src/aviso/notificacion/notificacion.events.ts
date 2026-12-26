@@ -20,6 +20,8 @@ export type CitacionProgramadaPayload = {
   idInscripcion: number;
   objetivo: string;
   motivo: string;
+  idUsuarioEmisor: number;
+  reprogramada: boolean;
 };
 
 export type ComunicadoPublicadoPayload = {
@@ -41,6 +43,7 @@ export type PermisoResueltoPayload = {
   motivo: string;
   aprobado: boolean;
   idsUsuario?: number[];
+  idUsuarioEstudiante?: number;
 };
 
 export type InformePendientePayload = {

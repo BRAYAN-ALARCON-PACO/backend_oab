@@ -13,8 +13,8 @@ describe('normalizarEstadoAsistencia', () => {
   });
 
   it('usa permiso vinculado cuando el texto es desconocido', () => {
-    expect(
-      normalizarEstadoAsistencia('???', { idPermiso: 9 }),
-    ).toBe(EstadoAsistencia.PERMISO);
+    expect(normalizarEstadoAsistencia('???', { idPermiso: 9 })).toBe(
+      EstadoAsistencia.PERMISO,
+    );
   });
 });

@@ -76,9 +76,7 @@ export class PermisoService {
         estado: esAdmin ? EstadoPermiso.APROBADO : EstadoPermiso.PENDIENTE,
         idUsuarioTutor,
         idUsuarioAdministrador: esAdmin ? usuario.idUsuario : null,
-        fechaResolucion: esAdmin
-          ? fechaCadenaHoyEnZonaLaPaz()
-          : null,
+        fechaResolucion: esAdmin ? fechaCadenaHoyEnZonaLaPaz() : null,
       }),
     );
     if (esAdmin) {
@@ -251,9 +249,7 @@ export class PermisoService {
       return false;
     }
     if (permiso.fechasAsistencia.length) {
-      return permiso.fechasAsistencia.some(
-        (f) => f >= desde && f <= hasta,
-      );
+      return permiso.fechasAsistencia.some((f) => f >= desde && f <= hasta);
     }
     return true;
   }
@@ -294,8 +290,7 @@ export class PermisoService {
         where: { idUsuarioEstudiante: ins.idUsuarioEstudiante },
       });
       const conPermiso = asistencias.filter(
-        (a) =>
-          anioDeCadenaFecha(a.fecha) === gestion && a.idPermiso != null,
+        (a) => anioDeCadenaFecha(a.fecha) === gestion && a.idPermiso != null,
       );
       const idsPermiso = [
         ...new Set(conPermiso.map((a) => a.idPermiso!).filter(Boolean)),
@@ -411,6 +406,8 @@ export class PermisoService {
       throw new NotFoundException('Permiso no encontrado');
     }
 
+    const estadoAnterior = permiso.estado;
+
     const fechaInicio = dto.fechaInicio ?? permiso.fechaInicio;
     const fechaFin = dto.fechaFin ?? permiso.fechaFin;
     this.assertRangoFechas(fechaInicio, fechaFin);
@@ -459,8 +456,9 @@ export class PermisoService {
 
     await this.permisoRepo.save(permiso);
     if (
-      dto.estado === EstadoPermiso.APROBADO ||
-      dto.estado === EstadoPermiso.RECHAZADO
+      (dto.estado === EstadoPermiso.APROBADO ||
+        dto.estado === EstadoPermiso.RECHAZADO) &&
+      estadoAnterior !== dto.estado
     ) {
       this.eventEmitter.emit(NOTIFICACION_EVENTOS.PERMISO_RESUELTO, {
         idPermiso: permiso.idPermiso,

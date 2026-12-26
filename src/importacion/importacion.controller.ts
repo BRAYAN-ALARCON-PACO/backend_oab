@@ -11,7 +11,10 @@ import { Cargos } from '../common/decorators/cargos.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CargoAdministrador } from '../common/enums/cargo-administrador.enum';
 import { NombreRol } from '../common/enums/nombre-rol.enum';
-import { ImportacionService, type TipoImportacion } from './importacion.service';
+import {
+  ImportacionService,
+  type TipoImportacion,
+} from './importacion.service';
 
 @Controller('admin/importacion')
 @Roles(NombreRol.ADMINISTRADOR)

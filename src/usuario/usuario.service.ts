@@ -16,10 +16,7 @@ import { esViolacionUnica } from '../common/utils/db-error';
 import { generarPasswordTemporal } from '../common/utils/password.util';
 import { LogActividadService } from '../log-actividad/log-actividad.service';
 import { Rol } from '../rol/entities/rol.entity';
-import {
-  ActualizarUsuarioDto,
-  CrearUsuarioDto,
-} from './dto/usuario.dto';
+import { ActualizarUsuarioDto, CrearUsuarioDto } from './dto/usuario.dto';
 import { Usuario } from './entities/usuario.entity';
 import { usuarioPublico } from './usuario-publico';
 
@@ -129,7 +126,11 @@ export class UsuarioService {
     }
     const usuario = await this.buscarPorId(idUsuario);
     const eraActivo = usuario.activo !== false;
-    if (!estado && usuario.rol.nombre === NombreRol.ADMINISTRADOR && eraActivo) {
+    if (
+      !estado &&
+      (usuario.rol.nombre as NombreRol) === NombreRol.ADMINISTRADOR &&
+      eraActivo
+    ) {
       const activos = await this.usuarioRepo.count({
         where: {
           activo: true,
@@ -183,10 +184,7 @@ export class UsuarioService {
     return this.obtener(actualizado.idUsuario);
   }
 
-  async resetearPassword(
-    idUsuario: number,
-    actor: { idUsuario: number },
-  ) {
+  async resetearPassword(idUsuario: number, actor: { idUsuario: number }) {
     const afectado = await this.buscarPorId(idUsuario);
     const passwordTemporal = generarPasswordTemporal();
     await this.usuarioRepo.update(idUsuario, {

@@ -55,7 +55,9 @@ export class DomainAdminMigrations1797200000000 implements MigrationInterface {
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`ALTER TABLE "anuncio" DROP COLUMN IF EXISTS "activo"`);
+    await queryRunner.query(
+      `ALTER TABLE "anuncio" DROP COLUMN IF EXISTS "activo"`,
+    );
     await queryRunner.query(
       `ALTER TABLE "permiso" DROP COLUMN IF EXISTS "fecha_resolucion"`,
     );
@@ -63,9 +65,13 @@ export class DomainAdminMigrations1797200000000 implements MigrationInterface {
       `ALTER TABLE "permiso" DROP COLUMN IF EXISTS "motivo_rechazo"`,
     );
     for (const tabla of ['materia', 'paralelo', 'grado', 'nivel']) {
-      await queryRunner.query(`ALTER TABLE "${tabla}" DROP COLUMN IF EXISTS "activo"`);
+      await queryRunner.query(
+        `ALTER TABLE "${tabla}" DROP COLUMN IF EXISTS "activo"`,
+      );
     }
-    await queryRunner.query(`DROP INDEX IF EXISTS "UQ_asistencia_estudiante_fecha_materia"`);
+    await queryRunner.query(
+      `DROP INDEX IF EXISTS "UQ_asistencia_estudiante_fecha_materia"`,
+    );
     await queryRunner.query(
       `ALTER TABLE "asistencia" DROP CONSTRAINT IF EXISTS "FK_asistencia_materia"`,
     );

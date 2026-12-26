@@ -7,6 +7,7 @@ import {
   Query,
   ParseIntPipe,
   ParseBoolPipe,
+  ParseEnumPipe,
 } from '@nestjs/common';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -36,15 +37,19 @@ export class NotificacionController {
   @SkipThrottle()
   listarMias(
     @CurrentUser() usuario: UsuarioAutenticado,
-    @Query('tipo') tipo?: TipoNotificacion,
+    @Query('tipo', new ParseEnumPipe(TipoNotificacion, { optional: true }))
+    tipo?: TipoNotificacion,
     @Query('soloNoLeidas', new ParseBoolPipe({ optional: true }))
     soloNoLeidas?: boolean,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('antesDeId', new ParseIntPipe({ optional: true }))
+    antesDeId?: number,
   ) {
     return this.notificacionService.listarMias(usuario, {
       tipo,
       soloNoLeidas,
       limit,
+      antesDeId,
     });
   }
 

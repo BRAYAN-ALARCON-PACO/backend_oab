@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { Cargos } from '../common/decorators/cargos.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -32,7 +40,9 @@ export class AdminController {
   ) {}
 
   @Get('mi-contexto')
-  miContexto(@Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number) {
+  miContexto(
+    @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
+  ) {
     return this.contextoService.miContexto(gestion);
   }
 
@@ -79,7 +89,8 @@ export class AdminController {
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
   permisosParalelo(
     @Query('idGrado', new ParseIntPipe({ optional: true })) idGrado?: number,
-    @Query('idParalelo', new ParseIntPipe({ optional: true })) idParalelo?: number,
+    @Query('idParalelo', new ParseIntPipe({ optional: true }))
+    idParalelo?: number,
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
     @Query('alcance') alcance?: 'todos' | 'vigentes',
   ) {
@@ -105,19 +116,25 @@ export class AdminController {
 
   @Get('reportes/riesgo')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
-  reporteRiesgo(@Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number) {
+  reporteRiesgo(
+    @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
+  ) {
     return this.reportesService.riesgo(gestion);
   }
 
   @Get('reportes/asistencia')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
-  reporteAsistencia(@Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number) {
+  reporteAsistencia(
+    @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
+  ) {
     return this.reportesService.asistenciaResumen(gestion);
   }
 
   @Get('reportes/indicadores')
   @Cargos(CargoAdministrador.DIRECCION)
-  indicadores(@Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number) {
+  indicadores(
+    @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
+  ) {
     return this.reportesService.indicadoresProyecto(gestion);
   }
 

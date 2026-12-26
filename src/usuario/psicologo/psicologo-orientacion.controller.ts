@@ -10,9 +10,7 @@ import { CrearCitacionDto } from '../../comunicacion/citacion/dto/citacion.dto';
 @Controller('psicologo/orientacion')
 @Roles(NombreRol.PSICOLOGO)
 export class PsicologoOrientacionController {
-  constructor(
-    private readonly orientacionService: AdminOrientacionService,
-  ) {}
+  constructor(private readonly orientacionService: AdminOrientacionService) {}
 
   @Get('panel-sexto')
   panelSexto(

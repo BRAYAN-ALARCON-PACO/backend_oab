@@ -12,4 +12,3 @@ export const PASSWORD_FUERTE =
 export const USERNAME_VALIDO = /^[A-Za-z0-9._]{4,50}$/;
 
 export const CI_VALIDO = /^[0-9]{4,10}(-[0-9A-Za-z]{1,3})?$/;
-
