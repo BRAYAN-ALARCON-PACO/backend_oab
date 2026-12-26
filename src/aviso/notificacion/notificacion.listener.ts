@@ -199,7 +199,7 @@ export class NotificacionListener {
         tipo: TipoNotificacion.ASISTENCIA,
         titulo: `Falta registrada: ${nombre}`,
         mensaje: `Se registró una falta el ${payload.fecha}`,
-        idReferencia: payload.idUsuarioEstudiante,
+        idReferencia: payload.idAsistencia,
         dedupePorDia: true,
       });
     } catch (err) {
