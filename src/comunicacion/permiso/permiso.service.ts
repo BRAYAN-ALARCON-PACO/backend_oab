@@ -14,7 +14,11 @@ import {
   fechaCadenaHoyEnZonaLaPaz,
 } from '../../common/utils/fecha-la-paz.util';
 import { Asistencia } from '../asistencia/entities/asistencia.entity';
-import { listarInscripcionesParaleloGestion } from '../../common/utils/inscripcion-vigente.util';
+import {
+  buscarInscripcionVigente,
+  listarInscripcionesParaleloGestion,
+} from '../../common/utils/inscripcion-vigente.util';
+import { Grado } from '../../estructura/grado/entities/grado.entity';
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
@@ -58,6 +62,8 @@ export class PermisoService {
     private readonly inscripcionRepo: Repository<Inscripcion>,
     @InjectRepository(Paralelo)
     private readonly paraleloRepo: Repository<Paralelo>,
+    @InjectRepository(Grado)
+    private readonly gradoRepo: Repository<Grado>,
     private readonly supervisaService: SupervisaService,
     private readonly eventEmitter: EventEmitter2,
   ) {}
@@ -69,6 +75,9 @@ export class PermisoService {
     this.assertFechasEnGestionActual(dto.fechaInicio, dto.fechaFin);
 
     const esAdmin = usuario.rol === NombreRol.ADMINISTRADOR;
+    if (esAdmin) {
+      await this.assertPermisoAdminAlcance(usuario, idUsuarioTutor);
+    }
     const guardado = await this.permisoRepo.save(
       this.permisoRepo.create({
         motivo: dto.motivo,
@@ -585,6 +594,48 @@ export class PermisoService {
     });
     if (!tutor) {
       throw new NotFoundException('Tutor no encontrado');
+    }
+  }
+
+  private async assertPermisoAdminAlcance(
+    usuario: UsuarioAutenticado,
+    idUsuarioTutor: number,
+  ): Promise<void> {
+    const admin = await this.administradorRepo.findOne({
+      where: { idUsuarioAdministrador: usuario.idUsuario },
+      select: ['idNivel'],
+    });
+    if (admin?.idNivel == null) {
+      throw new ForbiddenException(
+        'Tu cuenta de administrador no tiene un nivel asignado',
+      );
+    }
+    const estudiantes =
+      await this.supervisaService.idsEstudiantesDeTutor(idUsuarioTutor);
+    if (estudiantes.length === 0) {
+      throw new BadRequestException(
+        'El tutor indicado no tiene estudiantes a su cargo',
+      );
+    }
+    for (const idEst of estudiantes) {
+      const vigente = await buscarInscripcionVigente(
+        this.inscripcionRepo,
+        idEst,
+      );
+      if (!vigente) {
+        throw new ForbiddenException(
+          'El estudiante del tutor no tiene inscripción activa en la gestión actual',
+        );
+      }
+      const grado = await this.gradoRepo.findOne({
+        where: { idGrado: vigente.idGrado },
+        select: ['idNivel'],
+      });
+      if (grado?.idNivel !== admin.idNivel) {
+        throw new ForbiddenException(
+          'No puede registrar permisos para tutores con estudiantes fuera de su nivel',
+        );
+      }
     }
   }
 

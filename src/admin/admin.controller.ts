@@ -22,6 +22,7 @@ import {
 import { AsistenciaService } from '../comunicacion/asistencia/asistencia.service';
 import { CrearPermisoDto } from '../comunicacion/permiso/dto/permiso.dto';
 import { PermisoService } from '../comunicacion/permiso/permiso.service';
+import { AlcanceNivelAdminService } from './alcance-nivel-admin.service';
 import { AdminAsistenciaService } from './admin-asistencia.service';
 import { AdminContextService } from './admin-context.service';
 import { AdminInicioService } from './admin-inicio.service';
@@ -31,6 +32,7 @@ import { IdPipe } from '../common/pipes/id.pipe';
 @Roles(NombreRol.ADMINISTRADOR)
 export class AdminController {
   constructor(
+    private readonly alcanceNivel: AlcanceNivelAdminService,
     private readonly contextoService: AdminContextService,
     private readonly inicioService: AdminInicioService,
     private readonly reportesService: AdminReportesService,
@@ -41,9 +43,10 @@ export class AdminController {
 
   @Get('mi-contexto')
   miContexto(
+    @CurrentUser() usuario: UsuarioAutenticado,
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
   ) {
-    return this.contextoService.miContexto(gestion);
+    return this.contextoService.miContexto(usuario.idUsuario, gestion);
   }
 
   @Get('mi-inicio')
@@ -53,12 +56,18 @@ export class AdminController {
 
   @Get('asistencia/paralelo/:idGrado/:idParalelo')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
-  asistenciaParalelo(
+  async asistenciaParalelo(
+    @CurrentUser() usuario: UsuarioAutenticado,
     @Param('idGrado', IdPipe) idGrado: number,
     @Param('idParalelo', IdPipe) idParalelo: number,
     @Query('fecha', FechaPipe) fecha: string,
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
   ) {
+    await this.alcanceNivel.assertParalelo(
+      usuario.idUsuario,
+      idGrado,
+      idParalelo,
+    );
     return this.asistenciaAdminService.asistenciaParaleloIngreso(
       idGrado,
       idParalelo,
@@ -88,7 +97,8 @@ export class AdminController {
 
   @Get('permisos')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
-  permisosParalelo(
+  async permisosParalelo(
+    @CurrentUser() usuario: UsuarioAutenticado,
     @Query('idGrado', new ParseIntPipe({ optional: true })) idGrado?: number,
     @Query('idParalelo', new ParseIntPipe({ optional: true }))
     idParalelo?: number,
@@ -98,6 +108,11 @@ export class AdminController {
     if (idGrado == null || idParalelo == null) {
       return this.permisoService.listar();
     }
+    await this.alcanceNivel.assertParalelo(
+      usuario.idUsuario,
+      idGrado,
+      idParalelo,
+    );
     return this.asistenciaAdminService.permisosParalelo(
       idGrado,
       idParalelo,
@@ -141,22 +156,34 @@ export class AdminController {
 
   @Get('reportes/rendimiento-serie')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
-  rendimientoSerie(
+  async rendimientoSerie(
+    @CurrentUser() usuario: UsuarioAutenticado,
     @Query('idGrado', ParseIntPipe) idGrado: number,
     @Query('idParalelo', ParseIntPipe) idParalelo: number,
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
   ) {
+    await this.alcanceNivel.assertParalelo(
+      usuario.idUsuario,
+      idGrado,
+      idParalelo,
+    );
     return this.reportesService.rendimientoSerie(idGrado, idParalelo, gestion);
   }
 
   @Get('reportes/rendimiento/:idGrado/:idParalelo/:idTrimestre')
   @Cargos(CargoAdministrador.DIRECCION, CargoAdministrador.SECRETARIA)
-  rendimiento(
+  async rendimiento(
+    @CurrentUser() usuario: UsuarioAutenticado,
     @Param('idGrado', ParseIntPipe) idGrado: number,
     @Param('idParalelo', ParseIntPipe) idParalelo: number,
     @Param('idTrimestre', ParseIntPipe) idTrimestre: number,
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
   ) {
+    await this.alcanceNivel.assertParalelo(
+      usuario.idUsuario,
+      idGrado,
+      idParalelo,
+    );
     return this.reportesService.rendimientoCurso(
       idGrado,
       idParalelo,

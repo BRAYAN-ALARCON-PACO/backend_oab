@@ -23,6 +23,8 @@ import { OrientacionEstudianteModule } from '../orientacion/orientacion-estudian
 import { CitacionModule } from '../comunicacion/citacion/citacion.module';
 import { Dicta } from '../asignacion/dicta/entities/dicta.entity';
 import { Citacion } from '../comunicacion/citacion/entities/citacion.entity';
+import { Administrador } from '../usuario/administrador/entities/administrador.entity';
+import { AlcanceNivelAdminService } from './alcance-nivel-admin.service';
 
 @Module({
   imports: [
@@ -44,16 +46,18 @@ import { Citacion } from '../comunicacion/citacion/entities/citacion.entity';
       Inscripcion,
       Dicta,
       Citacion,
+      Administrador,
     ]),
   ],
   controllers: [AdminController],
   providers: [
+    AlcanceNivelAdminService,
     AdminContextService,
     AdminInicioService,
     AdminReportesService,
     AdminAsistenciaService,
     AdminOrientacionService,
   ],
-  exports: [AdminOrientacionService],
+  exports: [AdminOrientacionService, AlcanceNivelAdminService],
 })
 export class AdminModule {}

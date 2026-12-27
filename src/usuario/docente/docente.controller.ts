@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -81,6 +82,26 @@ export class DocenteController {
     @Query('gestion', new ParseIntPipe({ optional: true })) gestion?: number,
   ) {
     return this.panelService.miInicio(usuario.idUsuario, gestion);
+  }
+
+  @Get('estudiantes/buscar')
+  @Roles(NombreRol.DOCENTE)
+  @Header('Cache-Control', 'no-store')
+  buscarEstudiantes(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Query('q') q?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+  ) {
+    const termino = (q ?? '').trim();
+    if (termino.length < 2) {
+      throw new BadRequestException('q debe tener al menos 2 caracteres');
+    }
+    const limite = Math.min(10, Math.max(1, limit ?? 8));
+    return this.panelService.buscarEstudiantes(
+      usuario.idUsuario,
+      termino,
+      limite,
+    );
   }
 
   @Get('cursos/:idGrado/:idParalelo/estudiantes')

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UsuarioController } from './usuario.controller';
 import { AuthService } from '../auth/auth.service';
 import { UsuarioService } from './usuario.service';
+import { UsuarioBuscarService } from './usuario-buscar.service';
 
 describe('UsuarioController', () => {
   let controller: UsuarioController;
@@ -15,6 +16,7 @@ describe('UsuarioController', () => {
           provide: AuthService,
           useValue: { revocarSesionesDelUsuario: jest.fn() },
         },
+        { provide: UsuarioBuscarService, useValue: {} },
       ],
     }).compile();
 

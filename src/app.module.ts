@@ -39,6 +39,7 @@ import { ConsejoModule } from './consejo/consejo.module';
 import { AdminModule } from './admin/admin.module';
 import { ImportacionModule } from './importacion/importacion.module';
 import { GestionEscolarModule } from './gestion-escolar/gestion-escolar.module';
+import { PeriodoModule } from './periodo/periodo.module';
 
 @Module({
   imports: [
@@ -97,6 +98,7 @@ import { GestionEscolarModule } from './gestion-escolar/gestion-escolar.module';
     AdminModule,
     ImportacionModule,
     GestionEscolarModule,
+    PeriodoModule,
   ],
   controllers: [AppController],
   providers: [

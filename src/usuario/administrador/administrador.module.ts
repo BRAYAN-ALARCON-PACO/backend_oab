@@ -4,11 +4,12 @@ import { LogActividadModule } from '../../log-actividad/log-actividad.module';
 import { UsuarioModule } from '../usuario.module';
 import { AdministradorController } from './administrador.controller';
 import { AdministradorService } from './administrador.service';
+import { Nivel } from '../../estructura/nivel/entities/nivel.entity';
 import { Administrador } from './entities/administrador.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Administrador]),
+    TypeOrmModule.forFeature([Administrador, Nivel]),
     UsuarioModule,
     LogActividadModule,
   ],

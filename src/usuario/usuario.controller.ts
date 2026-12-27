@@ -1,12 +1,15 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -18,6 +21,7 @@ import {
   ActualizarUsuarioDto,
 } from './dto/usuario.dto';
 import { AuthService } from '../auth/auth.service';
+import { UsuarioBuscarService } from './usuario-buscar.service';
 import { UsuarioService } from './usuario.service';
 
 @Controller('usuario')
@@ -25,12 +29,28 @@ export class UsuarioController {
   constructor(
     private readonly usuarioService: UsuarioService,
     private readonly authService: AuthService,
+    private readonly usuarioBuscarService: UsuarioBuscarService,
   ) {}
 
   @Get()
   @Roles(NombreRol.ADMINISTRADOR)
   listar() {
     return this.usuarioService.listar();
+  }
+
+  @Get('buscar')
+  @Roles(NombreRol.ADMINISTRADOR)
+  buscar(
+    @CurrentUser() usuario: UsuarioAutenticado,
+    @Query('q') q?: string,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+  ) {
+    const termino = (q ?? '').trim();
+    if (termino.length < 2) {
+      throw new BadRequestException('q debe tener al menos 2 caracteres');
+    }
+    const limite = Math.min(10, Math.max(1, limit ?? 8));
+    return this.usuarioBuscarService.buscar(usuario.idUsuario, termino, limite);
   }
 
   @Get(':id')

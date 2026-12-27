@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { Dicta } from '../../asignacion/dicta/entities/dicta.entity';
@@ -38,6 +42,20 @@ export class AnuncioService {
   async crear(dto: CrearAnuncioDto, usuario: UsuarioAutenticado) {
     await this.assertAdministrador(usuario.idUsuario);
     const idsNivel = [...new Set(dto.idsNivel)];
+    const admin = await this.administradorRepo.findOne({
+      where: { idUsuarioAdministrador: usuario.idUsuario },
+      select: ['idNivel'],
+    });
+    if (admin?.idNivel == null) {
+      throw new ForbiddenException(
+        'Tu cuenta de administrador no tiene un nivel asignado',
+      );
+    }
+    if (idsNivel.length !== 1 || idsNivel[0] !== admin.idNivel) {
+      throw new ForbiddenException(
+        'Solo puede publicar anuncios para su nivel asignado',
+      );
+    }
     for (const idNivel of idsNivel) {
       await this.assertNivel(idNivel);
     }
@@ -119,11 +137,16 @@ export class AnuncioService {
     return anuncioPublico(anuncio);
   }
 
-  async actualizar(idAnuncio: number, dto: ActualizarAnuncioDto) {
+  async actualizar(
+    idAnuncio: number,
+    dto: ActualizarAnuncioDto,
+    usuario: UsuarioAutenticado,
+  ) {
     const anuncio = await this.anuncioRepo.findOne({ where: { idAnuncio } });
     if (!anuncio) {
       throw new NotFoundException('Anuncio no encontrado');
     }
+    await this.assertAnuncioEnAlcanceAdmin(usuario, anuncio.idNivel);
     if (dto.fecha !== undefined) anuncio.fecha = dto.fecha;
     if (dto.titulo !== undefined) anuncio.titulo = dto.titulo;
     if (dto.hora !== undefined) anuncio.hora = dto.hora;
@@ -133,17 +156,22 @@ export class AnuncioService {
     return anuncioPublico(await this.buscar(idAnuncio));
   }
 
-  async eliminar(idAnuncio: number) {
+  async eliminar(idAnuncio: number, usuario: UsuarioAutenticado) {
     const anuncio = await this.buscar(idAnuncio);
+    await this.assertAnuncioEnAlcanceAdmin(usuario, anuncio.idNivel);
     await this.anuncioRepo.remove(anuncio);
     return { message: 'Anuncio eliminado' };
   }
 
   async nivelesVisibles(usuario: UsuarioAutenticado): Promise<number[]> {
-    if (
-      usuario.rol === NombreRol.ADMINISTRADOR ||
-      usuario.rol === NombreRol.PSICOLOGO
-    ) {
+    if (usuario.rol === NombreRol.ADMINISTRADOR) {
+      const admin = await this.administradorRepo.findOne({
+        where: { idUsuarioAdministrador: usuario.idUsuario },
+        select: ['idNivel'],
+      });
+      return admin?.idNivel != null ? [admin.idNivel] : [];
+    }
+    if (usuario.rol === NombreRol.PSICOLOGO) {
       const todos = await this.nivelRepo.find({ select: { idNivel: true } });
       return todos.map((n) => n.idNivel);
     }
@@ -224,6 +252,25 @@ export class AnuncioService {
     });
     if (!administrador) {
       throw new NotFoundException('Administrador no encontrado');
+    }
+  }
+
+  private async assertAnuncioEnAlcanceAdmin(
+    usuario: UsuarioAutenticado,
+    idNivelAnuncio: number,
+  ): Promise<void> {
+    if (usuario.rol !== NombreRol.ADMINISTRADOR) return;
+    const admin = await this.administradorRepo.findOne({
+      where: { idUsuarioAdministrador: usuario.idUsuario },
+      select: ['idNivel'],
+    });
+    if (admin?.idNivel == null) {
+      throw new ForbiddenException(
+        'Tu cuenta de administrador no tiene un nivel asignado',
+      );
+    }
+    if (idNivelAnuncio !== admin.idNivel) {
+      throw new ForbiddenException('No puede modificar anuncios de otro nivel');
     }
   }
 }

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LogActividadModule } from '../../log-actividad/log-actividad.module';
 import { Asistencia } from '../asistencia/entities/asistencia.entity';
+import { Grado } from '../../estructura/grado/entities/grado.entity';
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
@@ -21,6 +22,7 @@ import { PermisoService } from './permiso.service';
       Asistencia,
       Inscripcion,
       Paralelo,
+      Grado,
     ]),
     LogActividadModule,
     SupervisaModule,

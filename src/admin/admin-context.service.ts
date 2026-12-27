@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { Administrador } from '../usuario/administrador/entities/administrador.entity';
 import { resolverGestionConsultada } from '../common/utils/gestion.util';
 import { anioDeCadenaFecha } from '../common/utils/fecha-la-paz.util';
 import { Grado } from '../estructura/grado/entities/grado.entity';
@@ -11,6 +12,8 @@ import { Trimestre } from '../estructura/trimestre/entities/trimestre.entity';
 @Injectable()
 export class AdminContextService {
   constructor(
+    @InjectRepository(Administrador)
+    private readonly administradorRepo: Repository<Administrador>,
     @InjectRepository(Nivel)
     private readonly nivelRepo: Repository<Nivel>,
     @InjectRepository(Grado)
@@ -21,12 +24,29 @@ export class AdminContextService {
     private readonly trimestreRepo: Repository<Trimestre>,
   ) {}
 
-  async miContexto(gestionParam?: number) {
+  async miContexto(idUsuarioAdministrador: number, gestionParam?: number) {
     const gestionConsultada = resolverGestionConsultada(gestionParam);
-    const niveles = await this.nivelRepo.find({
+    const admin = await this.administradorRepo.findOne({
+      where: { idUsuarioAdministrador },
+      relations: { nivel: true },
+    });
+    const miNivel = admin?.nivel
+      ? {
+          idNivel: admin.nivel.idNivel,
+          nombre: admin.nivel.nombre,
+          turno: admin.nivel.turno,
+        }
+      : null;
+
+    let niveles = await this.nivelRepo.find({
       where: { activo: true },
       order: { idNivel: 'ASC' },
     });
+    if (admin?.idNivel != null) {
+      niveles = niveles.filter((n) => n.idNivel === admin.idNivel);
+    } else {
+      niveles = [];
+    }
     const grados = await this.gradoRepo.find({
       where: { activo: true },
       order: { idNivel: 'ASC', numero: 'ASC' },
@@ -52,6 +72,7 @@ export class AdminContextService {
     return {
       gestionConsultada,
       gestionesDisponibles,
+      miNivel,
       niveles: niveles.map((n) => ({
         idNivel: n.idNivel,
         nombre: n.nombre,

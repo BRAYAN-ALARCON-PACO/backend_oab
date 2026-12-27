@@ -37,6 +37,14 @@ export function usuarioPublico(usuario: Usuario) {
       idUsuarioAdministrador: usuario.administrador.idUsuarioAdministrador,
       cargo: usuario.administrador.cargo,
       descripcion: usuario.administrador.descripcion,
+      idNivel: usuario.administrador.idNivel,
+      nivel: usuario.administrador.nivel
+        ? {
+            idNivel: usuario.administrador.nivel.idNivel,
+            nombre: usuario.administrador.nivel.nombre,
+            turno: usuario.administrador.nivel.turno,
+          }
+        : null,
     };
   }
   if (usuario.docente) {
@@ -87,6 +95,14 @@ export function perfilAdministrador(admin: Administrador) {
     idUsuarioAdministrador: admin.idUsuarioAdministrador,
     cargo: admin.cargo,
     descripcion: admin.descripcion,
+    idNivel: admin.idNivel,
+    nivel: admin.nivel
+      ? {
+          idNivel: admin.nivel.idNivel,
+          nombre: admin.nivel.nombre,
+          turno: admin.nivel.turno,
+        }
+      : null,
     usuario: usuarioPublico(admin.usuario),
   };
 }

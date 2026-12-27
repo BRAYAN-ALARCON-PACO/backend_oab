@@ -11,12 +11,22 @@ const PERFILES: Array<{
   {
     key: 'admin.director',
     cargo: CargoAdministrador.DIRECCION,
-    descripcion: 'Datos de prueba — dirección de la unidad educativa',
+    descripcion: 'Datos de prueba — dirección secundaria',
   },
   {
     key: 'admin.secretaria',
     cargo: CargoAdministrador.SECRETARIA,
-    descripcion: 'Datos de prueba — registro y documentación',
+    descripcion: 'Datos de prueba — secretaría secundaria',
+  },
+  {
+    key: 'admin.director.primaria',
+    cargo: CargoAdministrador.DIRECCION,
+    descripcion: 'Datos de prueba — dirección primaria',
+  },
+  {
+    key: 'admin.secretaria.primaria',
+    cargo: CargoAdministrador.SECRETARIA,
+    descripcion: 'Datos de prueba — secretaría primaria',
   },
 ];
 
@@ -36,5 +46,7 @@ export const administradorSeeder: Seeder = {
         },
       );
     }
+    // id_nivel se asigna en 06-nivel.seeder.ts, cuando ya existen los niveles.
+    // admin.secretaria (Carla Rojas) queda en secundaria.
   },
 };

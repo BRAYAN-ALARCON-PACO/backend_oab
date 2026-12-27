@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import { FindOptionsRelations, In, Repository } from 'typeorm';
+import { normalizarTextoBusqueda } from '../../common/utils/texto-busqueda.util';
 import { normalizarNombreDia } from '../../common/utils/fecha-la-paz.util';
 import { listarInscripcionesParaleloGestion } from '../../common/utils/inscripcion-vigente.util';
 import { Alerta } from '../../comunicacion/alerta/entities/alerta.entity';
@@ -13,6 +14,7 @@ import { anioDeCadenaFecha } from '../../common/utils/fecha-la-paz.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { Supervisa } from '../supervisa/entities/supervisa.entity';
+import { cursoDesdeInscripcion } from '../supervisa/dto/supervisa-publico';
 import { DocenteContextService } from './docente-context.service';
 
 @Injectable()
@@ -419,9 +421,67 @@ export class DocentePanelService {
     return this.notificacionService.listarMiasEnGestion(usuario, gestion);
   }
 
+  async buscarEstudiantes(idUsuarioDocente: number, q: string, limit: number) {
+    const gestion = this.contexto.resolveGestion();
+    const paralelos = await this.contexto.paralelosDocenteGestion(
+      idUsuarioDocente,
+      gestion,
+    );
+    if (!paralelos.length) return [];
+
+    const relaciones: FindOptionsRelations<Inscripcion> = {
+      estudiante: { usuario: true },
+      paralelo: { grado: true },
+    };
+    const inscripciones = await this.inscripcionesDeParalelos(
+      paralelos,
+      gestion,
+      relaciones,
+    );
+    const needle = normalizarTextoBusqueda(q);
+    const vistos = new Set<number>();
+    const resultados: {
+      idUsuarioEstudiante: number;
+      nombre: string;
+      paterno: string;
+      materno: string | null;
+      idGrado: number;
+      idParalelo: number;
+      grado: string;
+      paralelo: string;
+    }[] = [];
+
+    for (const ins of inscripciones) {
+      if (vistos.has(ins.idUsuarioEstudiante)) continue;
+      const u = ins.estudiante?.usuario;
+      if (!u) continue;
+      const haystack = normalizarTextoBusqueda(
+        [u.nombre, u.paterno, u.materno ?? ''].join(' '),
+      );
+      if (!haystack.includes(needle)) continue;
+      vistos.add(ins.idUsuarioEstudiante);
+      const curso = cursoDesdeInscripcion(ins);
+      if (!curso) continue;
+      resultados.push({
+        idUsuarioEstudiante: ins.idUsuarioEstudiante,
+        nombre: u.nombre,
+        paterno: u.paterno,
+        materno: u.materno,
+        idGrado: ins.idGrado,
+        idParalelo: ins.idParalelo,
+        grado: curso.grado,
+        paralelo: curso.paralelo,
+      });
+      if (resultados.length >= limit) break;
+    }
+
+    return resultados;
+  }
+
   private async inscripcionesDeParalelos(
     paralelos: { idGrado: number; idParalelo: number }[],
     gestion: number,
+    relations?: FindOptionsRelations<Inscripcion>,
   ) {
     const todas: Inscripcion[] = [];
     for (const p of paralelos) {
@@ -430,6 +490,7 @@ export class DocentePanelService {
         p.idGrado,
         p.idParalelo,
         gestion,
+        relations,
       );
       todas.push(...lista);
     }

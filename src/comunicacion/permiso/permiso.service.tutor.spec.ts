@@ -5,6 +5,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import * as fechaLaPaz from '../../common/utils/fecha-la-paz.util';
 import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
+import { Grado } from '../../estructura/grado/entities/grado.entity';
 import { Paralelo } from '../../estructura/paralelo/entities/paralelo.entity';
 import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
 import { SupervisaService } from '../../usuario/supervisa/supervisa.service';
@@ -52,6 +53,7 @@ describe('PermisoService (tutor por estudiante)', () => {
         { provide: getRepositoryToken(Asistencia), useValue: asistenciaRepo },
         { provide: getRepositoryToken(Inscripcion), useValue: {} },
         { provide: getRepositoryToken(Paralelo), useValue: {} },
+        { provide: getRepositoryToken(Grado), useValue: {} },
         { provide: SupervisaService, useValue: supervisaService },
         provideEventEmitterMock(),
       ],

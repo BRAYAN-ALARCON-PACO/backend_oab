@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,7 +19,9 @@ import { Paralelo } from '../estructura/paralelo/entities/paralelo.entity';
 import { Inscripcion } from '../inscripcion/entities/inscripcion.entity';
 import { EstadoInformeVocacional } from '../orientacion/informe_vocacional/enums/estado-informe-vocacional.enum';
 import { InformeVocacional } from '../orientacion/informe_vocacional/entities/informe_vocacional.entity';
+import { NombreRol } from '../common/enums/nombre-rol.enum';
 import { OrientacionEstudianteService } from '../orientacion/orientacion-estudiante.service';
+import { Administrador } from '../usuario/administrador/entities/administrador.entity';
 
 export type EstadoTestOrientacion = 'COMPLETO' | 'PARCIAL' | 'SIN_INICIAR';
 
@@ -42,14 +45,20 @@ export class AdminOrientacionService {
     private readonly citacionRepo: Repository<Citacion>,
     @InjectRepository(Dicta)
     private readonly dictaRepo: Repository<Dicta>,
+    @InjectRepository(Administrador)
+    private readonly administradorRepo: Repository<Administrador>,
     private readonly orientacionEstudianteService: OrientacionEstudianteService,
     private readonly citacionService: CitacionService,
   ) {}
 
-  async panelSextoSecundaria(gestionParam?: number) {
+  async panelSextoSecundaria(
+    gestionParam?: number,
+    usuario?: UsuarioAutenticado,
+  ) {
     const gestion = resolverGestionConsultada(gestionParam);
+    const idNivelAdmin = await this.idNivelAdministrador(usuario);
     const { idGrado, etiquetaGrado } =
-      await this.resolverGradoSextoSecundaria();
+      await this.resolverGradoSexto(idNivelAdmin);
     const paralelos = await this.paraleloRepo.find({
       where: { idGrado, activo: true },
       order: { idParalelo: 'ASC' },
@@ -162,8 +171,11 @@ export class AdminOrientacionService {
     };
   }
 
-  async listarCitacionesSexto(gestionParam?: number) {
-    const panel = await this.panelSextoSecundaria(gestionParam);
+  async listarCitacionesSexto(
+    gestionParam?: number,
+    usuario?: UsuarioAutenticado,
+  ) {
+    const panel = await this.panelSextoSecundaria(gestionParam, usuario);
     const idsInscripcion = new Set(
       panel.estudiantes.map((e) => e.idInscripcion),
     );
@@ -208,7 +220,8 @@ export class AdminOrientacionService {
   }
 
   async crearCitacionSexto(dto: CrearCitacionDto, usuario: UsuarioAutenticado) {
-    await this.assertInscripcionSextoSecundaria(dto.idInscripcion);
+    const idNivelAdmin = await this.idNivelAdministrador(usuario);
+    await this.assertInscripcionSexto(dto.idInscripcion, idNivelAdmin);
     const inscripcion = await this.inscripcionRepo.findOne({
       where: { idInscripcion: dto.idInscripcion },
     });
@@ -238,20 +251,43 @@ export class AdminOrientacionService {
     return 'PARCIAL';
   }
 
-  private async resolverGradoSextoSecundaria(): Promise<{
-    idGrado: number;
-    etiquetaGrado: string;
-  }> {
+  private async idNivelAdministrador(
+    usuario?: UsuarioAutenticado,
+  ): Promise<number | null> {
+    if (!usuario || usuario.rol !== NombreRol.ADMINISTRADOR) {
+      return null;
+    }
+    const admin = await this.administradorRepo.findOne({
+      where: { idUsuarioAdministrador: usuario.idUsuario },
+      select: ['idNivel'],
+    });
+    if (admin?.idNivel == null) {
+      throw new ForbiddenException(
+        'Tu cuenta de administrador no tiene un nivel asignado',
+      );
+    }
+    return admin.idNivel;
+  }
+
+  private async resolverGradoSexto(
+    idNivelFiltro: number | null,
+  ): Promise<{ idGrado: number; etiquetaGrado: string }> {
     const grados = await this.gradoRepo.find({
       where: { activo: true, numero: 6 },
       relations: { nivel: true },
     });
-    const grado = grados.find((g) =>
-      (g.nivel?.nombre ?? '').toLowerCase().includes('secundaria'),
-    );
+    const candidatos = grados.filter((g) => {
+      if (idNivelFiltro != null) {
+        return g.idNivel === idNivelFiltro;
+      }
+      return (g.nivel?.nombre ?? '').toLowerCase().includes('secundaria');
+    });
+    const grado = candidatos[0];
     if (!grado) {
       throw new NotFoundException(
-        'No se encontró el grado sexto de secundaria en la estructura escolar',
+        idNivelFiltro != null
+          ? 'No se encontró el grado sexto en su nivel asignado'
+          : 'No se encontró el grado sexto de secundaria en la estructura escolar',
       );
     }
     return {
@@ -260,10 +296,11 @@ export class AdminOrientacionService {
     };
   }
 
-  private async assertInscripcionSextoSecundaria(
+  private async assertInscripcionSexto(
     idInscripcion: number,
+    idNivelFiltro: number | null,
   ): Promise<void> {
-    const { idGrado } = await this.resolverGradoSextoSecundaria();
+    const { idGrado } = await this.resolverGradoSexto(idNivelFiltro);
     const inscripcion = await this.inscripcionRepo.findOne({
       where: { idInscripcion },
     });
@@ -272,7 +309,7 @@ export class AdminOrientacionService {
     }
     if (inscripcion.idGrado !== idGrado) {
       throw new BadRequestException(
-        'Solo se pueden citar estudiantes de sexto de secundaria',
+        'Solo se pueden citar estudiantes de sexto en el nivel autorizado',
       );
     }
   }

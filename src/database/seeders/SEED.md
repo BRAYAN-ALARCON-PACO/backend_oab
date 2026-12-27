@@ -51,8 +51,12 @@ Todos los usuarios listados abajo: **`SEED_PASSWORD`** o **`Test123*`**.
 
 | Username | CI | cambio_pswd | Cargo | Nombre |
 |----------|-----|-------------|-------|--------|
-| `admin.director` | 1000001 | sí | Dirección | Laura Mendoza Vargas |
-| `admin.secretaria` | 1000002 | no | Secretaría | Carla Rojas Salazar |
+| `admin.director` | 1000001 | sí | Dirección (secundaria) | Laura Mendoza Vargas |
+| `admin.secretaria` | 1000002 | no | Secretaría (secundaria) | Carla Rojas Salazar |
+| `admin.director.primaria` | 1000011 | sí | Dirección (primaria) | Jorge Lopez Mamani |
+| `admin.secretaria.primaria` | 1000012 | no | Secretaría (primaria) | Sofia Choque Cruz |
+
+Cada administrador tiene `id_nivel` en su fila (secundaria o primaria); el seeder `06-nivel.seeder.ts` asigna directores por nivel.
 
 ### Psicólogo (rol `psicologo`, no es cargo de administrador)
 

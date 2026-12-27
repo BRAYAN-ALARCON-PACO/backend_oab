@@ -53,13 +53,17 @@ export class AnuncioController {
   actualizar(
     @Param('id', IdPipe) id: number,
     @Body() dto: ActualizarAnuncioDto,
+    @CurrentUser() usuario: UsuarioAutenticado,
   ) {
-    return this.anuncioService.actualizar(id, dto);
+    return this.anuncioService.actualizar(id, dto, usuario);
   }
 
   @Delete(':id')
   @Roles(NombreRol.ADMINISTRADOR)
-  eliminar(@Param('id', IdPipe) id: number) {
-    return this.anuncioService.eliminar(id);
+  eliminar(
+    @Param('id', IdPipe) id: number,
+    @CurrentUser() usuario: UsuarioAutenticado,
+  ) {
+    return this.anuncioService.eliminar(id, usuario);
   }
 }

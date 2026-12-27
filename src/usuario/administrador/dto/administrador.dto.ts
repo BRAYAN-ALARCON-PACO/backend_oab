@@ -1,5 +1,11 @@
 import { Transform } from 'class-transformer';
-import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { CargoAdministrador } from '../../../common/enums/cargo-administrador.enum';
 import { ActualizarUsuarioDto, CrearUsuarioDto } from '../../dto/usuario.dto';
 
@@ -19,6 +25,9 @@ export class CrearAdministradorDto extends CrearUsuarioDto {
   @IsString()
   @MaxLength(500)
   descripcion?: string | null;
+
+  @IsInt({ message: 'idNivel debe ser un entero' })
+  idNivel!: number;
 }
 
 export class ActualizarAdministradorDto extends ActualizarUsuarioDto {
@@ -38,4 +47,8 @@ export class ActualizarAdministradorDto extends ActualizarUsuarioDto {
   @IsString()
   @MaxLength(500)
   descripcion?: string | null;
+
+  @IsOptional()
+  @IsInt({ message: 'idNivel debe ser un entero' })
+  idNivel?: number;
 }

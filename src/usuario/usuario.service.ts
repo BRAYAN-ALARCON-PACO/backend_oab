@@ -22,7 +22,7 @@ import { usuarioPublico } from './usuario-publico';
 
 const RELACIONES_USUARIO = {
   rol: true,
-  administrador: true,
+  administrador: { nivel: true },
   docente: true,
   estudiante: true,
   tutor: true,
