@@ -9,7 +9,7 @@ export const informeVocacionalSeeder: Seeder = {
   async run(manager, ctx) {
     const idE1 = ctx.usuarioId('est.e1');
     const idE4 = ctx.usuarioId('est.e4');
-    /** FK sigue a `administrador`; el aprobador psicólogo no es fila admin (ver migración cargo→rol). */
+    const idPsi = ctx.usuarioId('psicologo.orientador');
 
     await findOrCreate(
       manager,
@@ -28,7 +28,8 @@ export const informeVocacionalSeeder: Seeder = {
           'Informe vocacional aprobado para E1 — texto ficticio generado por el seeder.',
         urlPdf: null,
         idUsuarioEstudiante: idE1,
-        idUsuarioAdministrador: null,
+        idUsuarioPsicologo: idPsi,
+        fechaAprobacion: FECHAS.informeE1,
       },
     );
 
@@ -52,7 +53,8 @@ export const informeVocacionalSeeder: Seeder = {
           'Borrador de informe vocacional E4 — pendiente de revisión por psicólogo.',
         urlPdf: null,
         idUsuarioEstudiante: idE4,
-        idUsuarioAdministrador: null,
+        idUsuarioPsicologo: null,
+        fechaAprobacion: null,
       },
     );
   },

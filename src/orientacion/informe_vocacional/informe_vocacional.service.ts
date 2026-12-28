@@ -14,7 +14,7 @@ import {
   type InformePendientePayload,
   type InformeRechazadoPayload,
 } from '../../aviso/notificacion/notificacion.events';
-import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
+import { fechaCadenaHoyEnZonaLaPaz } from '../../common/utils/fecha-la-paz.util';
 import { Psicologo } from '../../usuario/psicologo/entities/psicologo.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import {
@@ -35,8 +35,6 @@ export class InformeVocacionalService {
     private readonly informeRepo: Repository<InformeVocacional>,
     @InjectRepository(Estudiante)
     private readonly estudianteRepo: Repository<Estudiante>,
-    @InjectRepository(Administrador)
-    private readonly administradorRepo: Repository<Administrador>,
     @InjectRepository(Psicologo)
     private readonly psicologoRepo: Repository<Psicologo>,
     private readonly eventEmitter: EventEmitter2,
@@ -53,7 +51,8 @@ export class InformeVocacionalService {
         contenido: dto.contenido,
         urlPdf: dto.urlPdf ?? null,
         idUsuarioEstudiante: dto.idUsuarioEstudiante,
-        idUsuarioAdministrador: null,
+        idUsuarioPsicologo: null,
+        fechaAprobacion: null,
       }),
     );
     this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_PENDIENTE, {
@@ -224,13 +223,15 @@ export class InformeVocacionalService {
     }
     await this.assertPsicologo(usuario.idUsuario);
     informe.estado = estado;
-    if (
-      estado === EstadoInformeVocacional.APROBADO ||
-      estado === EstadoInformeVocacional.RECHAZADO
-    ) {
-      informe.idUsuarioAdministrador = usuario.idUsuario;
+    if (estado === EstadoInformeVocacional.APROBADO) {
+      informe.idUsuarioPsicologo = usuario.idUsuario;
+      informe.fechaAprobacion = fechaCadenaHoyEnZonaLaPaz();
+    } else if (estado === EstadoInformeVocacional.RECHAZADO) {
+      informe.idUsuarioPsicologo = usuario.idUsuario;
+      informe.fechaAprobacion = null;
     } else if (estado === EstadoInformeVocacional.EN_REVISION) {
-      informe.idUsuarioAdministrador = null;
+      informe.idUsuarioPsicologo = null;
+      informe.fechaAprobacion = null;
     }
   }
 

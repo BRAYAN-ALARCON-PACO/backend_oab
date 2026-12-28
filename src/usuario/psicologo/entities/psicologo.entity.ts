@@ -1,4 +1,12 @@
-import { Column, Entity, JoinColumn, OneToOne, PrimaryColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  OneToMany,
+  OneToOne,
+  PrimaryColumn,
+} from 'typeorm';
+import { InformeVocacional } from '../../../orientacion/informe_vocacional/entities/informe_vocacional.entity';
 import { Usuario } from '../../entities/usuario.entity';
 
 @Entity('psicologo')
@@ -14,4 +22,7 @@ export class Psicologo {
 
   @Column({ name: 'especialidad', length: 150 })
   especialidad: string;
+
+  @OneToMany(() => InformeVocacional, (informe) => informe.psicologo)
+  informesVocacionales: InformeVocacional[];
 }

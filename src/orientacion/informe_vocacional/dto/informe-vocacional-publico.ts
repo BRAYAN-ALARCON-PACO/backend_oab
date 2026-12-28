@@ -1,13 +1,13 @@
 import {
-  perfilAdministrador,
   perfilEstudiante,
+  perfilPsicologo,
 } from '../../../usuario/usuario-publico';
 import { InformeVocacional } from '../entities/informe_vocacional.entity';
 import { EstadoInformeVocacional } from '../enums/estado-informe-vocacional.enum';
 
 export const RELACIONES_INFORME_VOCACIONAL = {
   estudiante: { usuario: { rol: true } },
-  administrador: { usuario: { rol: true } },
+  psicologo: { usuario: { rol: true } },
 } as const;
 
 export function informeVocacionalPublico(informe: InformeVocacional) {
@@ -26,20 +26,21 @@ function informeVocacionalPublicoBase(
   return {
     idInforme: informe.idInforme,
     fecha: informe.fecha,
+    fechaAprobacion: informe.fechaAprobacion,
     estado: informe.estado,
     resultados: incluirContenido ? informe.resultados : null,
     contenido: incluirContenido ? informe.contenido : null,
     urlPdf: incluirContenido ? informe.urlPdf : null,
     idUsuarioEstudiante: informe.idUsuarioEstudiante,
-    idUsuarioAdministrador: informe.idUsuarioAdministrador,
+    idUsuarioPsicologo: informe.idUsuarioPsicologo,
     ...(informe.estudiante?.usuario
       ? {
           estudiante: perfilEstudiante(informe.estudiante),
         }
       : {}),
-    ...(informe.administrador?.usuario
+    ...(informe.psicologo?.usuario
       ? {
-          administrador: perfilAdministrador(informe.administrador),
+          psicologo: perfilPsicologo(informe.psicologo),
         }
       : {}),
   };

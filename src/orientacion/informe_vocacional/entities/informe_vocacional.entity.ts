@@ -5,8 +5,8 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Administrador } from '../../../usuario/administrador/entities/administrador.entity';
 import { Estudiante } from '../../../usuario/estudiante/entities/estudiante.entity';
+import { Psicologo } from '../../../usuario/psicologo/entities/psicologo.entity';
 import { EstadoInformeVocacional } from '../enums/estado-informe-vocacional.enum';
 
 @Entity('informe_vocacional')
@@ -34,11 +34,14 @@ export class InformeVocacional {
   @Column({ name: 'url_pdf', type: 'varchar', length: 2048, nullable: true })
   urlPdf: string | null;
 
+  @Column({ name: 'fecha_aprobacion', type: 'date', nullable: true })
+  fechaAprobacion: string | null;
+
   @Column({ name: 'id_usuario_estudiante', type: 'int' })
   idUsuarioEstudiante: number;
 
-  @Column({ name: 'id_usuario_administrador', type: 'int', nullable: true })
-  idUsuarioAdministrador: number | null;
+  @Column({ name: 'id_usuario_psicologo', type: 'int', nullable: true })
+  idUsuarioPsicologo: number | null;
 
   @ManyToOne(
     () => Estudiante,
@@ -51,14 +54,10 @@ export class InformeVocacional {
   @JoinColumn({ name: 'id_usuario_estudiante' })
   estudiante: Estudiante;
 
-  @ManyToOne(
-    () => Administrador,
-    (administrador) => administrador.informesVocacionales,
-    {
-      nullable: true,
-      onDelete: 'RESTRICT',
-    },
-  )
-  @JoinColumn({ name: 'id_usuario_administrador' })
-  administrador: Administrador | null;
+  @ManyToOne(() => Psicologo, (psicologo) => psicologo.informesVocacionales, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'id_usuario_psicologo' })
+  psicologo: Psicologo | null;
 }

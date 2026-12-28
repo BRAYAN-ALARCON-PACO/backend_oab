@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
 import { Estudiante } from '../../usuario/estudiante/entities/estudiante.entity';
 import { InformeVocacional } from './entities/informe_vocacional.entity';
 import { provideEventEmitterMock } from '../../test/mocks/event-emitter.mock';
@@ -16,7 +15,6 @@ describe('InformeVocacionalService', () => {
         InformeVocacionalService,
         { provide: getRepositoryToken(InformeVocacional), useValue: {} },
         { provide: getRepositoryToken(Estudiante), useValue: {} },
-        { provide: getRepositoryToken(Administrador), useValue: {} },
         { provide: getRepositoryToken(Psicologo), useValue: {} },
         provideEventEmitterMock(),
       ],

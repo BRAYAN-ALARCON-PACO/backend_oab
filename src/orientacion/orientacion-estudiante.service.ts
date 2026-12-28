@@ -163,7 +163,8 @@ export class OrientacionEstudianteService {
           contenido: 'Informe vocacional en elaboración',
           urlPdf: null,
           idUsuarioEstudiante: idUsuario,
-          idUsuarioAdministrador: null,
+          idUsuarioPsicologo: null,
+          fechaAprobacion: null,
         }),
       );
       this.eventEmitter.emit(NOTIFICACION_EVENTOS.INFORME_PENDIENTE, {

@@ -10,7 +10,6 @@ import {
 import { Nivel } from '../../../estructura/nivel/entities/nivel.entity';
 import { Anuncio } from '../../../aviso/anuncio/entities/anuncio.entity';
 import { Permiso } from '../../../comunicacion/permiso/entities/permiso.entity';
-import { InformeVocacional } from '../../../orientacion/informe_vocacional/entities/informe_vocacional.entity';
 import { CargoAdministrador } from '../../../common/enums/cargo-administrador.enum';
 import { Usuario } from '../../entities/usuario.entity';
 
@@ -48,7 +47,4 @@ export class Administrador {
 
   @OneToMany(() => Anuncio, (anuncio) => anuncio.administrador)
   anuncios: Anuncio[];
-
-  @OneToMany(() => InformeVocacional, (informe) => informe.administrador)
-  informesVocacionales: InformeVocacional[];
 }
