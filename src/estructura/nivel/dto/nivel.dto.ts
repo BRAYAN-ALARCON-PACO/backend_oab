@@ -1,10 +1,8 @@
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
   IsEnum,
-  IsInt,
   IsNotEmpty,
   IsOptional,
-  IsPositive,
   IsString,
   MaxLength,
 } from 'class-validator';
@@ -31,13 +29,6 @@ export class CrearNivelDto {
   @IsNotEmpty({ message: 'La autoridad es obligatoria' })
   @MaxLength(150)
   autoridad: string;
-
-  @Type(() => Number)
-  @IsInt({
-    message: 'El id del usuario administrador debe ser un número entero',
-  })
-  @IsPositive()
-  idUsuarioAdministrador: number;
 }
 
 export class ActualizarNivelDto {
@@ -60,12 +51,4 @@ export class ActualizarNivelDto {
   @IsNotEmpty({ message: 'La autoridad no puede estar vacía' })
   @MaxLength(150)
   autoridad?: string;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt({
-    message: 'El id del usuario administrador debe ser un número entero',
-  })
-  @IsPositive()
-  idUsuarioAdministrador?: number;
 }

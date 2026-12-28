@@ -1,9 +1,6 @@
-import { perfilAdministrador } from '../../../usuario/usuario-publico';
 import { Nivel } from '../entities/nivel.entity';
 
-export const RELACIONES_NIVEL = {
-  administrador: { usuario: { rol: true } },
-} as const;
+export const RELACIONES_NIVEL = {} as const;
 
 export function nivelResumen(nivel: Nivel) {
   return {
@@ -11,17 +8,9 @@ export function nivelResumen(nivel: Nivel) {
     nombre: nivel.nombre,
     turno: nivel.turno,
     autoridad: nivel.autoridad,
-    idUsuarioAdministrador: nivel.idUsuarioAdministrador,
   };
 }
 
 export function nivelPublico(nivel: Nivel) {
-  return {
-    ...nivelResumen(nivel),
-    ...(nivel.administrador?.usuario
-      ? {
-          administrador: perfilAdministrador(nivel.administrador),
-        }
-      : {}),
-  };
+  return nivelResumen(nivel);
 }

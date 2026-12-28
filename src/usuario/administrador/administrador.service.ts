@@ -123,12 +123,10 @@ export class AdministradorService {
     actor?: UsuarioAutenticado,
   ): Promise<void> {
     const nivel = await this.nivelRepo.findOne({
-      where: { idNivel, activo: true },
+      where: { idNivel },
     });
     if (!nivel) {
-      throw new BadRequestException(
-        'El nivel indicado no existe o no está activo',
-      );
+      throw new BadRequestException('El nivel indicado no existe');
     }
     if (!actor) return;
     const actorAdmin = await this.administradorRepo.findOne({

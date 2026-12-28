@@ -39,7 +39,6 @@ export class AdminContextService {
       : null;
 
     let niveles = await this.nivelRepo.find({
-      where: { activo: true },
       order: { idNivel: 'ASC' },
     });
     if (admin?.idNivel != null) {

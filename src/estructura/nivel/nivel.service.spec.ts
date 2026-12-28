@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Administrador } from '../../usuario/administrador/entities/administrador.entity';
 import { Nivel } from './entities/nivel.entity';
 import { NivelService } from './nivel.service';
 
@@ -12,7 +11,6 @@ describe('NivelService', () => {
       providers: [
         NivelService,
         { provide: getRepositoryToken(Nivel), useValue: {} },
-        { provide: getRepositoryToken(Administrador), useValue: {} },
       ],
     }).compile();
 

@@ -30,7 +30,7 @@ describe('PeriodoService', () => {
     service = module.get(PeriodoService);
   });
 
-  it('elige trimestre cuyo rango contiene hoy', async () => {
+  it('elige trimestre cuyo rango contiene hoy y enFechas true', async () => {
     fechaHoy.mockReturnValue('2026-05-15');
     trimestreRepo.find.mockResolvedValue([
       {
@@ -52,9 +52,11 @@ describe('PeriodoService', () => {
     const res = await service.actual();
     expect(res.gestion).toBe(2026);
     expect(res.trimestre?.idTrimestre).toBe(2);
+    expect(res.enFechas).toBe(true);
+    expect(res.ultimoTrimestre).toBeNull();
   });
 
-  it('sin rango vigente usa trimestre con estado true', async () => {
+  it('sin rango vigente usa trimestre con estado true y enFechas false', async () => {
     fechaHoy.mockReturnValue('2026-01-10');
     trimestreRepo.find.mockResolvedValue([
       {
@@ -68,9 +70,40 @@ describe('PeriodoService', () => {
 
     const res = await service.actual();
     expect(res.trimestre?.idTrimestre).toBe(3);
+    expect(res.enFechas).toBe(false);
+    expect(res.ultimoTrimestre).toBeNull();
   });
 
-  it('devuelve trimestre null si no hay candidato', async () => {
+  it('devuelve trimestre null y ultimoTrimestre si no hay candidato activo', async () => {
+    fechaHoy.mockReturnValue('2026-06-01');
+    trimestreRepo.find.mockResolvedValue([
+      {
+        idTrimestre: 1,
+        numero: 1,
+        fechaIni: '2026-01-01',
+        fechaFin: '2026-03-31',
+        estado: false,
+      },
+      {
+        idTrimestre: 2,
+        numero: 2,
+        fechaIni: '2026-04-01',
+        fechaFin: '2026-05-20',
+        estado: false,
+      },
+    ]);
+
+    const res = await service.actual();
+    expect(res.trimestre).toBeNull();
+    expect(res.enFechas).toBe(false);
+    expect(res.ultimoTrimestre).toEqual({
+      numero: 2,
+      fechaIni: '2026-04-01',
+      fechaFin: '2026-05-20',
+    });
+  });
+
+  it('trimestre null sin historial en gestion devuelve ultimoTrimestre null', async () => {
     fechaHoy.mockReturnValue('2026-06-01');
     trimestreRepo.find.mockResolvedValue([
       {
@@ -84,5 +117,6 @@ describe('PeriodoService', () => {
 
     const res = await service.actual();
     expect(res.trimestre).toBeNull();
+    expect(res.ultimoTrimestre).toBeNull();
   });
 });

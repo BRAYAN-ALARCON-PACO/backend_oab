@@ -42,8 +42,8 @@ describe('AdminContextService', () => {
       nivel: { idNivel: 2, nombre: 'Primaria', turno: 'MAÑANA' },
     });
     nivelRepo.find.mockResolvedValue([
-      { idNivel: 1, nombre: 'Secundaria', turno: 'MAÑANA', activo: true },
-      { idNivel: 2, nombre: 'Primaria', turno: 'MAÑANA', activo: true },
+      { idNivel: 1, nombre: 'Secundaria', turno: 'MAÑANA' },
+      { idNivel: 2, nombre: 'Primaria', turno: 'MAÑANA' },
     ]);
     const ctx = await service.miContexto(99);
     expect(ctx.miNivel).toEqual({
@@ -58,7 +58,7 @@ describe('AdminContextService', () => {
   it('miContexto sin nivel devuelve niveles vacíos', async () => {
     administradorRepo.findOne.mockResolvedValue({ idNivel: null, nivel: null });
     nivelRepo.find.mockResolvedValue([
-      { idNivel: 1, nombre: 'Secundaria', turno: 'MAÑANA', activo: true },
+      { idNivel: 1, nombre: 'Secundaria', turno: 'MAÑANA' },
     ]);
     const ctx = await service.miContexto(99);
     expect(ctx.miNivel).toBeNull();

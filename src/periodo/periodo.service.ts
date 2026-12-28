@@ -8,6 +8,19 @@ import {
 } from '../common/utils/fecha-la-paz.util';
 import { Trimestre } from '../estructura/trimestre/entities/trimestre.entity';
 
+type TrimestreResumen = {
+  idTrimestre: number;
+  numero: number;
+  fechaIni: string;
+  fechaFin: string;
+};
+
+type UltimoTrimestre = {
+  numero: number;
+  fechaIni: string;
+  fechaFin: string;
+};
+
 @Injectable()
 export class PeriodoService {
   constructor(
@@ -31,16 +44,40 @@ export class PeriodoService {
       elegido = deGestion.find((t) => t.estado === true) ?? null;
     }
 
+    const trimestre: TrimestreResumen | null = elegido
+      ? {
+          idTrimestre: elegido.idTrimestre,
+          numero: elegido.numero,
+          fechaIni: elegido.fechaIni,
+          fechaFin: elegido.fechaFin,
+        }
+      : null;
+
+    const enFechas =
+      trimestre != null &&
+      hoy >= trimestre.fechaIni &&
+      hoy <= trimestre.fechaFin;
+
+    let ultimoTrimestre: UltimoTrimestre | null = null;
+    if (trimestre == null) {
+      const cerrados = deGestion.filter((t) => t.fechaFin < hoy);
+      if (cerrados.length > 0) {
+        const ult = cerrados.reduce((a, b) =>
+          a.fechaFin >= b.fechaFin ? a : b,
+        );
+        ultimoTrimestre = {
+          numero: ult.numero,
+          fechaIni: ult.fechaIni,
+          fechaFin: ult.fechaFin,
+        };
+      }
+    }
+
     return {
       gestion,
-      trimestre: elegido
-        ? {
-            idTrimestre: elegido.idTrimestre,
-            numero: elegido.numero,
-            fechaIni: elegido.fechaIni,
-            fechaFin: elegido.fechaFin,
-          }
-        : null,
+      trimestre,
+      enFechas,
+      ultimoTrimestre,
     };
   }
 }

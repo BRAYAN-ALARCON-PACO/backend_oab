@@ -8,11 +8,7 @@ import { InformeVocacionalService } from './informe_vocacional.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      InformeVocacional,
-      Estudiante,
-      Psicologo,
-    ]),
+    TypeOrmModule.forFeature([InformeVocacional, Estudiante, Psicologo]),
   ],
   controllers: [InformeVocacionalController],
   providers: [InformeVocacionalService],

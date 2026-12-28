@@ -4,9 +4,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Asigna a la secretaría de secundaria (admin.secretaria / Carla Rojas)
  * el id_nivel del nivel cuyo nombre corresponde a secundaria.
  */
-export class SecretariaSecundariaIdNivel1797480000000
-  implements MigrationInterface
-{
+export class SecretariaSecundariaIdNivel1797480000000 implements MigrationInterface {
   name = 'SecretariaSecundariaIdNivel1797480000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

@@ -3,9 +3,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 /**
  * Tablas informe_version y consentimiento sin uso en la aplicación.
  */
-export class DropInformeVersionConsentimiento1797490000000
-  implements MigrationInterface
-{
+export class DropInformeVersionConsentimiento1797490000000 implements MigrationInterface {
   name = 'DropInformeVersionConsentimiento1797490000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {

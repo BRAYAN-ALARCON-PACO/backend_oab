@@ -56,7 +56,7 @@ Todos los usuarios listados abajo: **`SEED_PASSWORD`** o **`Test123*`**.
 | `admin.director.primaria` | 1000011 | sí | Dirección (primaria) | Jorge Lopez Mamani |
 | `admin.secretaria.primaria` | 1000012 | no | Secretaría (primaria) | Sofia Choque Cruz |
 
-Cada administrador tiene `id_nivel` en su fila (secundaria o primaria); el seeder `06-nivel.seeder.ts` asigna directores por nivel.
+Cada administrador tiene `id_nivel` en su fila (secundaria o primaria). En `run-seeders.ts` el seeder de **nivel** corre **antes** que el de administrador; `02-administrador.seeder.ts` asigna `id_nivel` al crear cada fila.
 
 ### Psicólogo (rol `psicologo`, no es cargo de administrador)
 

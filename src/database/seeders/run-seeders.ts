@@ -85,12 +85,12 @@ const SEED_TABLES = [
 const SEEDERS: Seeder[] = [
   rolSeeder,
   usuarioSeeder,
+  nivelSeeder,
   administradorSeeder,
   psicologoSeeder,
   docenteSeeder,
   estudianteSeeder,
   tutorSeeder,
-  nivelSeeder,
   gradoSeeder,
   paraleloSeeder,
   materiaSeeder,
