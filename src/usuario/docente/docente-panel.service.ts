@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsRelations, In, Repository } from 'typeorm';
-import { normalizarTextoBusqueda } from '../../common/utils/texto-busqueda.util';
+import { DataSource, FindOptionsRelations, In, Repository } from 'typeorm';
+import {
+  condicionTokenNombresPersona,
+  patronILikeToken,
+  tokensBusqueda,
+} from '../../common/utils/texto-busqueda.util';
 import { normalizarNombreDia } from '../../common/utils/fecha-la-paz.util';
 import { listarInscripcionesParaleloGestion } from '../../common/utils/inscripcion-vigente.util';
 import { Alerta } from '../../comunicacion/alerta/entities/alerta.entity';
@@ -14,12 +18,12 @@ import { anioDeCadenaFecha } from '../../common/utils/fecha-la-paz.util';
 import { Inscripcion } from '../../inscripcion/entities/inscripcion.entity';
 import type { UsuarioAutenticado } from '../../common/interfaces/usuario-autenticado.interface';
 import { Supervisa } from '../supervisa/entities/supervisa.entity';
-import { cursoDesdeInscripcion } from '../supervisa/dto/supervisa-publico';
 import { DocenteContextService } from './docente-context.service';
 
 @Injectable()
 export class DocentePanelService {
   constructor(
+    private readonly dataSource: DataSource,
     private readonly contexto: DocenteContextService,
     private readonly permisoService: PermisoService,
     private readonly notificacionService: NotificacionService,
@@ -429,53 +433,78 @@ export class DocentePanelService {
     );
     if (!paralelos.length) return [];
 
-    const relaciones: FindOptionsRelations<Inscripcion> = {
-      estudiante: { usuario: true },
-      paralelo: { grado: true },
-    };
-    const inscripciones = await this.inscripcionesDeParalelos(
-      paralelos,
-      gestion,
-      relaciones,
-    );
-    const needle = normalizarTextoBusqueda(q);
-    const vistos = new Set<number>();
-    const resultados: {
-      idUsuarioEstudiante: number;
+    const tokens = tokensBusqueda(q);
+    if (tokens.length === 0) return [];
+
+    const params: unknown[] = [];
+    const condicionesToken: string[] = [];
+    for (const token of tokens) {
+      params.push(patronILikeToken(token));
+      condicionesToken.push(
+        condicionTokenNombresPersona('u', `$${params.length}`),
+      );
+    }
+
+    const alcancePartes: string[] = [];
+    for (const par of paralelos) {
+      params.push(par.idGrado, par.idParalelo);
+      const i = params.length;
+      alcancePartes.push(
+        `(ins.id_grado = $${i - 1} AND ins.id_paralelo = $${i})`,
+      );
+    }
+    const filtroAlcance = alcancePartes.join(' OR ');
+
+    params.push(String(gestion));
+    const pGestion = params.length;
+    params.push(limit);
+    const pLimit = params.length;
+
+    const rows: {
+      id_usuario_estudiante: number;
       nombre: string;
       paterno: string;
       materno: string | null;
-      idGrado: number;
-      idParalelo: number;
+      id_grado: number;
+      id_paralelo: number;
       grado: string;
       paralelo: string;
-    }[] = [];
+    }[] = await this.dataSource.query(
+      `
+      SELECT DISTINCT ON (e.id_usuario_estudiante)
+        e.id_usuario_estudiante,
+        u.nombre,
+        u.paterno,
+        u.materno,
+        ins.id_grado,
+        ins.id_paralelo,
+        g.nombre AS grado,
+        p.nombre AS paralelo
+      FROM inscripcion ins
+      INNER JOIN estudiante e ON e.id_usuario_estudiante = ins.id_usuario_estudiante
+      INNER JOIN usuario u ON u.id_usuario = e.id_usuario_estudiante
+      INNER JOIN grado g ON g.id_grado = ins.id_grado
+      INNER JOIN paralelo p ON p.id_grado = ins.id_grado AND p.id_paralelo = ins.id_paralelo
+      WHERE ins.estado = 'ACTIVA'
+        AND LEFT(CAST(ins.fecha AS text), 4) = $${pGestion}
+        AND (${filtroAlcance})
+        AND (${condicionesToken.join(' AND ')})
+      ORDER BY e.id_usuario_estudiante, ins.id_inscripcion ASC
+      LIMIT $${pLimit}
+      `,
+      params,
+    );
 
-    for (const ins of inscripciones) {
-      if (vistos.has(ins.idUsuarioEstudiante)) continue;
-      const u = ins.estudiante?.usuario;
-      if (!u) continue;
-      const haystack = normalizarTextoBusqueda(
-        [u.nombre, u.paterno, u.materno ?? ''].join(' '),
-      );
-      if (!haystack.includes(needle)) continue;
-      vistos.add(ins.idUsuarioEstudiante);
-      const curso = cursoDesdeInscripcion(ins);
-      if (!curso) continue;
-      resultados.push({
-        idUsuarioEstudiante: ins.idUsuarioEstudiante,
-        nombre: u.nombre,
-        paterno: u.paterno,
-        materno: u.materno,
-        idGrado: ins.idGrado,
-        idParalelo: ins.idParalelo,
-        grado: curso.grado,
-        paralelo: curso.paralelo,
-      });
-      if (resultados.length >= limit) break;
-    }
-
-    return resultados;
+    return rows.map((row) => ({
+      idUsuarioEstudiante: row.id_usuario_estudiante,
+      nombre: row.nombre,
+      paterno: row.paterno,
+      materno: row.materno,
+      idGrado: row.id_grado,
+      idParalelo: row.id_paralelo,
+      grado: row.grado,
+      paralelo: row.paralelo,
+    }));
   }
 
   private async inscripcionesDeParalelos(

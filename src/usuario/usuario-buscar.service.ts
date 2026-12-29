@@ -7,7 +7,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { NombreRol } from '../common/enums/nombre-rol.enum';
 import { anioActualEnZonaLaPaz } from '../common/utils/fecha-la-paz.util';
-import { patronILikeBusqueda } from '../common/utils/texto-busqueda.util';
+import {
+  condicionTokenUsuario,
+  patronILikeToken,
+  tokensBusqueda,
+} from '../common/utils/texto-busqueda.util';
 import { Administrador } from './administrador/entities/administrador.entity';
 const MSG_SIN_NIVEL = 'Tu cuenta de administrador no tiene un nivel asignado';
 
@@ -48,7 +52,38 @@ export class UsuarioBuscarService {
     }
     const idNivel = admin.idNivel;
     const gestion = anioActualEnZonaLaPaz();
-    const patron = patronILikeBusqueda(termino);
+    const tokens = tokensBusqueda(termino);
+    if (tokens.length === 0) {
+      return [];
+    }
+
+    const condicionesToken: string[] = [];
+    const params: unknown[] = [];
+    for (const token of tokens) {
+      params.push(patronILikeToken(token));
+      condicionesToken.push(condicionTokenUsuario('u', `$${params.length}`));
+    }
+    const filtroTokens = condicionesToken.join(' AND ');
+
+    const baseParam = params.length;
+    params.push(
+      idNivel,
+      String(gestion),
+      NombreRol.ESTUDIANTE,
+      NombreRol.DOCENTE,
+      NombreRol.TUTOR,
+      NombreRol.ADMINISTRADOR,
+      NombreRol.PSICOLOGO,
+      limit,
+    );
+    const pNivel = baseParam + 1;
+    const pGestion = baseParam + 2;
+    const pEst = baseParam + 3;
+    const pDoc = baseParam + 4;
+    const pTut = baseParam + 5;
+    const pAdm = baseParam + 6;
+    const pPsi = baseParam + 7;
+    const pLimit = baseParam + 8;
 
     const rows: {
       id_usuario: number;
@@ -68,12 +103,12 @@ export class UsuarioBuscarService {
       LEFT JOIN estudiante e ON e.id_usuario_estudiante = u.id_usuario
       LEFT JOIN inscripcion ins ON ins.id_usuario_estudiante = e.id_usuario_estudiante
         AND ins.estado = 'ACTIVA'
-        AND LEFT(CAST(ins.fecha AS text), 4) = $3
+        AND LEFT(CAST(ins.fecha AS text), 4) = $${pGestion}
       LEFT JOIN paralelo par ON par.id_grado = ins.id_grado AND par.id_paralelo = ins.id_paralelo
       LEFT JOIN grado g_ins ON g_ins.id_grado = ins.id_grado
       LEFT JOIN docente d ON d.id_usuario_docente = u.id_usuario
       LEFT JOIN dicta dt ON dt.id_usuario_docente = d.id_usuario_docente
-        AND LEFT(CAST(dt.fecha AS text), 4) = $3
+        AND LEFT(CAST(dt.fecha AS text), 4) = $${pGestion}
       LEFT JOIN paralelo par_d ON par_d.id_grado = dt.id_grado AND par_d.id_paralelo = dt.id_paralelo
       LEFT JOIN grado g_dicta ON g_dicta.id_grado = dt.id_grado
       LEFT JOIN tutor t ON t.id_usuario_tutor = u.id_usuario
@@ -81,37 +116,21 @@ export class UsuarioBuscarService {
       LEFT JOIN estudiante e2 ON e2.id_usuario_estudiante = s.id_usuario_estudiante
       LEFT JOIN inscripcion ins2 ON ins2.id_usuario_estudiante = e2.id_usuario_estudiante
         AND ins2.estado = 'ACTIVA'
-        AND LEFT(CAST(ins2.fecha AS text), 4) = $3
+        AND LEFT(CAST(ins2.fecha AS text), 4) = $${pGestion}
       LEFT JOIN grado g_tut ON g_tut.id_grado = ins2.id_grado
       LEFT JOIN administrador a ON a.id_usuario_administrador = u.id_usuario
       LEFT JOIN psicologo p ON p.id_usuario_psicologo = u.id_usuario
       WHERE (
-        (r.nombre = $4 AND g_ins.id_nivel = $2)
-        OR (r.nombre = $5 AND g_dicta.id_nivel = $2)
-        OR (r.nombre = $6 AND g_tut.id_nivel = $2)
-        OR (r.nombre = $7 AND a.id_nivel = $2)
-        OR (r.nombre = $8)
+        (r.nombre = $${pEst} AND g_ins.id_nivel = $${pNivel})
+        OR (r.nombre = $${pDoc} AND g_dicta.id_nivel = $${pNivel})
+        OR (r.nombre = $${pTut} AND g_tut.id_nivel = $${pNivel})
+        OR (r.nombre = $${pAdm} AND a.id_nivel = $${pNivel})
+        OR (r.nombre = $${pPsi})
       )
-      AND (
-        LOWER(u.nombre) LIKE $1 ESCAPE '\\'
-        OR LOWER(u.paterno) LIKE $1 ESCAPE '\\'
-        OR LOWER(COALESCE(u.materno, '')) LIKE $1 ESCAPE '\\'
-        OR LOWER(u.username) LIKE $1 ESCAPE '\\'
-        OR LOWER(u.ci) LIKE $1 ESCAPE '\\'
-      )
-      LIMIT $9
+      AND (${filtroTokens})
+      LIMIT $${pLimit}
       `,
-      [
-        patron,
-        idNivel,
-        String(gestion),
-        NombreRol.ESTUDIANTE,
-        NombreRol.DOCENTE,
-        NombreRol.TUTOR,
-        NombreRol.ADMINISTRADOR,
-        NombreRol.PSICOLOGO,
-        limit,
-      ],
+      params,
     );
 
     return rows.map((row) => ({
