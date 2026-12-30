@@ -151,6 +151,72 @@ describe('SupervisaService (tutor)', () => {
     });
   });
 
+  describe('listar', () => {
+    it('expone usuario de estudiante y tutor con id, nombre y username', async () => {
+      const registro = {
+        idUsuarioEstudiante: 102,
+        idUsuarioTutor: 403,
+        parentesco: 'Padre',
+        esPrincipal: true,
+        estudiante: {
+          idUsuarioEstudiante: 102,
+          fecNaci: '2010-01-01',
+          direccion: 'Av. 1',
+          rude: '123',
+          usuario: {
+            idUsuario: 102,
+            nombre: 'Sofía',
+            paterno: 'Ríos',
+            materno: 'Medina',
+            username: 'sofia_r',
+            ci: '1234567',
+            cambioPswd: false,
+            estado: true,
+            rol: {
+              idRol: 3,
+              nombre: 'estudiante',
+              descripcion: null,
+              activo: true,
+            },
+          },
+        },
+        tutor: {
+          idUsuarioTutor: 403,
+          telefono: '70000000',
+          direccion: 'Av. 2',
+          contactoAdicional: null,
+          usuario: {
+            idUsuario: 403,
+            nombre: 'Carlos',
+            paterno: 'Ríos',
+            materno: 'Vega',
+            username: 'carlos_r',
+            ci: '7654321',
+            cambioPswd: false,
+            estado: true,
+            rol: { idRol: 4, nombre: 'tutor', descripcion: null, activo: true },
+          },
+        },
+      } as Supervisa;
+
+      supervisaRepo.find.mockResolvedValue([registro]);
+
+      const lista = await service.listar();
+
+      expect(lista).toHaveLength(1);
+      expect(lista[0].estudiante?.usuario).toMatchObject({
+        idUsuario: 102,
+        nombre: 'Sofía',
+        username: 'sofia_r',
+      });
+      expect(lista[0].tutor?.usuario).toMatchObject({
+        idUsuario: 403,
+        nombre: 'Carlos',
+        username: 'carlos_r',
+      });
+    });
+  });
+
   describe('estudianteDeTutor', () => {
     it('devuelve estudiante secundario y principal con el mismo acceso', async () => {
       supervisaRepo.exist.mockResolvedValue(true);
